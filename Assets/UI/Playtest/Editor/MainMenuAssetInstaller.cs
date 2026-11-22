@@ -1,0 +1,54 @@
+using CatFishSlap.Art;
+using UnityEditor;
+using UnityEngine;
+
+namespace CatFishSlap.Phase5.Editor
+{
+    public static class MainMenuAssetInstaller
+    {
+        private const string Folder = "Assets/Art/UI/Menu/";
+
+        [MenuItem("CatFishSlap/Playtest/Assign Phase 7A Menu Art")]
+        public static void Install()
+        {
+            var background = Import(Folder + "menu_background.png", false);
+            var logo = Import(Folder + "game_logo.png", true);
+            var library = AssetDatabase.LoadAssetAtPath<GameVisualLibrary>(
+                "Assets/Art/GameVisualLibrary.asset");
+            if (library == null) throw new System.InvalidOperationException("GameVisualLibrary is missing.");
+            if (library.backgrounds.mainMenu != background || library.ui.gameLogo != logo)
+            {
+                library.backgrounds.mainMenu = background;
+                library.ui.gameLogo = logo;
+                EditorUtility.SetDirty(library);
+                AssetDatabase.SaveAssets();
+            }
+            Debug.Log("[CFS-MENU] Phase 7A menu sprites imported and assigned.");
+        }
+
+        private static Sprite Import(string path, bool transparency)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) throw new System.IO.FileNotFoundException("Menu PNG missing: " + path);
+            var changed = importer.textureType != TextureImporterType.Sprite ||
+                importer.spriteImportMode != SpriteImportMode.Single || importer.mipmapEnabled ||
+                importer.textureCompression != TextureImporterCompression.Uncompressed ||
+                importer.alphaIsTransparency != transparency || importer.maxTextureSize != 2048;
+            if (changed)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.mipmapEnabled = false;
+                importer.sRGBTexture = true;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.alphaIsTransparency = transparency;
+                importer.maxTextureSize = 2048;
+                importer.SaveAndReimport();
+            }
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite == null) throw new System.InvalidOperationException("Menu Sprite import failed: " + path);
+            return sprite;
+        }
+    }
+}

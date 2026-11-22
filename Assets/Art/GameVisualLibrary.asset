@@ -1,0 +1,156 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15f75c856ea2f594f938cc021b00f539, type: 3}
+  m_Name: GameVisualLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::CatFishSlap.Art.GameVisualLibrary
+  rpsCards:
+    cardBack: {fileID: 21300000, guid: bf0e5859b09663145a2d925abcabac45, type: 3}
+    rock: {fileID: 3452003437791708593, guid: f131cc1ee5081d24abc6e62e91aba18f, type: 3}
+    paper: {fileID: 2045492094208909694, guid: ab099c1a220fa624cb367cfec40b9ec5, type: 3}
+    scissors: {fileID: -7787360922138207735, guid: a5ebaac9bf27e424a933829afca155d6, type: 3}
+    copperRock:
+      completeCard: {fileID: 0}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    copperPaper:
+      completeCard: {fileID: 21300000, guid: 454b02a0fff1bdd43925d48355715cb5, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    copperScissors:
+      completeCard: {fileID: 21300000, guid: f8e3004581c217a4b9c52bc927f4998b, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    ironRock:
+      completeCard: {fileID: 21300000, guid: 8f3c27e0444742b4d9f2117ed1b2329e, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    ironPaper:
+      completeCard: {fileID: 21300000, guid: 8a112ad0d53b3234eb5f1f93569f97a3, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    ironScissors:
+      completeCard: {fileID: 21300000, guid: 7fbdc3f87c69b5f45b9a4a686797ba34, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    goldRock:
+      completeCard: {fileID: 0}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    goldPaper:
+      completeCard: {fileID: 21300000, guid: 1280185cee783a24c99a3988a146a2c2, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    goldScissors:
+      completeCard: {fileID: 21300000, guid: 6cdddead26528b84bb36ff86cdaa87ac, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+  fishCards:
+    cardBack: {fileID: 21300000, guid: b356e2bae262225459cff39b2e5e09dc, type: 3}
+    tilapia:
+      completeCard: {fileID: 21300000, guid: ea6dfda34c937ac4fbf44d214d23b8fe, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    mackerel:
+      completeCard: {fileID: 21300000, guid: af0b54ba6b73d3a4bafa9644e1c13c41, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    tuna:
+      completeCard: {fileID: 21300000, guid: e0a36291b053b0a44abe69d5b3619549, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    squid:
+      completeCard: {fileID: 21300000, guid: 184948989bb6482488de28b74dbe4ddb, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    pufferfish:
+      completeCard: {fileID: 21300000, guid: e1da2b00f2ab8074a9d0b7f23c32bb20, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    goldenTilapia:
+      completeCard: {fileID: 21300000, guid: a2c7cc6166529a54d883623b9e98a2f3, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    inkSquid:
+      completeCard: {fileID: 21300000, guid: 700dc48c28aa9bb44b7af00d1d1f47a1, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    whale:
+      completeCard: {fileID: 21300000, guid: 03169f9f73da7064cad511cd157af5d1, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+    wildSnake:
+      completeCard: {fileID: 21300000, guid: 5c6df444394cd05428551dd21bae6886, type: 3}
+      illustration: {fileID: 0}
+      frame: {fileID: 0}
+      accent: {fileID: 0}
+  board:
+    completeBoard: {fileID: 21300000, guid: 761b06543aa5f674a99cb18400861b47, type: 3}
+    tableSurface: {fileID: 0}
+    boardFrame: {fileID: 0}
+    playerOneArea: {fileID: 0}
+    playerTwoArea: {fileID: 0}
+    rpsDeckArea: {fileID: 0}
+    fishDeckArea: {fileID: 0}
+    weightTrack: {fileID: 0}
+    slapArea: {fileID: 0}
+  ui:
+    gameLogo: {fileID: 21300000, guid: d5c219fb41d557b4ab40467da9e91a52, type: 3}
+    panel: {fileID: 0}
+    primaryButton: {fileID: 0}
+    secondaryButton: {fileID: 0}
+    inputField: {fileID: 0}
+    cardSlot: {fileID: 0}
+    playerPortrait: {fileID: 0}
+    botPortrait: {fileID: 0}
+    healthIcon: {fileID: 0}
+    weightIcon: {fileID: 0}
+    fishIcon: {fileID: 0}
+    connectionIcon: {fileID: 0}
+  backgrounds:
+    mainMenu: {fileID: 21300000, guid: dc1fcc985aac0d2409153981e44306c5, type: 3}
+    gameplay: {fileID: 21300000, guid: 7184d320de8ed1c4f8e2a7b19e6ef070, type: 3}
+    matchResult: {fileID: 0}
+  slapRound:
+    background: {fileID: 21300000, guid: 7d06f26cb37da694d8c7b2ec04bacc42, type: 3}
+    fisherCat1: {fileID: 8698491181322883744, guid: 92d2267680ece4c49b43d6e875e1f419, type: 3}
+    fisherCat2: {fileID: 2845158851021937827, guid: a8e7e44dcc7d13244beba5e40f3be360, type: 3}
+    fishWeapons:
+    - {fileID: 21300000, guid: bee7577743bfcf34bb091d8b7dd92eed, type: 3}
+    - {fileID: 21300000, guid: 970eb2349e6fd834496b2b45b1499637, type: 3}
+    - {fileID: 21300000, guid: bac713becc0836d4e924066cd2cae4df, type: 3}
+    - {fileID: 21300000, guid: 554d4c5509a22e6428e4627f02898da1, type: 3}
+    shield: {fileID: 21300000, guid: 3973446fd37e021448d924fb3183123d, type: 3}
+    leftHand: {fileID: 0}
+    rightHand: {fileID: 0}
+    leftDirection: {fileID: 0}
+    rightDirection: {fileID: 0}
+    countdown: {fileID: 0}
+    impact: {fileID: 0}
+    roundWin: {fileID: 0}
+    roundLoss: {fileID: 0}

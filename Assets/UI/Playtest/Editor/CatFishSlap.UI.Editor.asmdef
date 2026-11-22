@@ -1,0 +1,28 @@
+{
+  "name": "CatFishSlap.UI.Editor",
+  "rootNamespace": "CatFishSlap.UI.Editor",
+  "references": [
+    "CatFishSlap.Art",
+    "CatFishSlap.Networking",
+    "CatFishSlap.Gameplay",
+    "CatFishSlap.Gameplay.Fish",
+    "CatFishSlap.Gameplay.Match",
+    "CatFishSlap.UI",
+    "Unity.Netcode.Runtime",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "CFS_HAS_NGO"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.netcode.gameobjects",
+      "expression": "2.7.0",
+      "define": "CFS_HAS_NGO"
+    }
+  ]
+}

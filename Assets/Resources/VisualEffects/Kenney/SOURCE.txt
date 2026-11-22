@@ -1,0 +1,6 @@
+Kenney Particle Pack 1.1 (selected sprites)
+Original creator: Kenney Vleugels, https://kenney.nl/assets/particle-pack
+Download mirror: https://github.com/Calinou/kenney-particle-pack
+License: Creative Commons Zero (CC0 1.0); see LICENSE.txt.
+Imported: circle_02.png (water ripple), star_02.png (impact/sparkle), slash_02.png (strike sweep).
+These are static transparent particle textures animated by CatFishSlap code.

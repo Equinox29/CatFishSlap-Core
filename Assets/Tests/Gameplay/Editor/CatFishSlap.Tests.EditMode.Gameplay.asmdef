@@ -1,0 +1,28 @@
+{
+  "name": "CatFishSlap.Tests.EditMode.Gameplay",
+  "rootNamespace": "CatFishSlap.Tests.EditMode.Gameplay",
+  "references": [
+    "CatFishSlap.Gameplay",
+    "CatFishSlap.Gameplay.Fish",
+    "CatFishSlap.Gameplay.Match",
+    "CatFishSlap.Networking",
+    "Unity.Netcode.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "CFS_HAS_NGO"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.netcode.gameobjects",
+      "expression": "2.7.0",
+      "define": "CFS_HAS_NGO"
+    }
+  ]
+}

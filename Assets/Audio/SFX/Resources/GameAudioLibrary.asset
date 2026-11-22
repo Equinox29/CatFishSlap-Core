@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9061c020a9d6f164f9cf8a2ff4c33546, type: 3}
+  m_Name: GameAudioLibrary
+  m_EditorClassIdentifier: CatFishSlap.UI::CatFishSlap.Phase5.GameAudioLibrary
+  hover: {fileID: 8300000, guid: 1a8e2d2f5ff51a04c8fb6e9f9a60395f, type: 3}
+  click: {fileID: 8300000, guid: 511ee849e1386f645a7bf0099f342952, type: 3}
+  confirm: {fileID: 8300000, guid: 3f2d0635c1b08bc44861ffd01dc24382, type: 3}
+  back: {fileID: 8300000, guid: 2d97a1d33d076fc499f63197cc1d83bc, type: 3}
+  disabled: {fileID: 8300000, guid: 6e087a41de27fbe428df073a881aeac3, type: 3}
+  cardTap: {fileID: 8300000, guid: 95f1bb628bd704643bfa72765d92f893, type: 3}
+  lockCard: {fileID: 8300000, guid: 4d25874cc46b339488313741c911b20d, type: 3}
+  reveal: {fileID: 8300000, guid: d8eaad146f4645f47b19d82c8dd01df1, type: 3}
+  rock: {fileID: 8300000, guid: 61d63ea28e1ce334a982ef0a00d1753f, type: 3}
+  paper: {fileID: 8300000, guid: 4c95f4e634935dd478978cf070255c0c, type: 3}
+  scissors: {fileID: 8300000, guid: 5c7eefa2bb1b10645aff040779d76581, type: 3}
+  draw: {fileID: 8300000, guid: f32d5458042772741966250b60c8164a, type: 3}
+  puffer: {fileID: 8300000, guid: 88df42c38c771c94b9d352f0196b3beb, type: 3}
+  heal: {fileID: 8300000, guid: d70b7766cea430f46b1b64cc633e3fbd, type: 3}
+  ink: {fileID: 8300000, guid: 3ee0efba1564d994e93cef82c640614c, type: 3}
+  whale: {fileID: 8300000, guid: 258b811a4bd9852459ad0df2215f7d68, type: 3}
+  snake: {fileID: 8300000, guid: 63504a6676c741a49bec23cc1f494a24, type: 3}
+  slapStart: {fileID: 8300000, guid: 6d85ca4d55fe0d84697d0e27a4ef1684, type: 3}
+  slash: {fileID: 8300000, guid: 0a8b8fa7b883f6c46af0687db0f4943c, type: 3}
+  hit: {fileID: 8300000, guid: f90572c603ebac64fa55089e94a7c29f, type: 3}
+  block: {fileID: 8300000, guid: 5e9d0e2a4fa408e47ab9146619f44a48, type: 3}
+  shatter: {fileID: 8300000, guid: c5b423061eacd80499e6d7a305a8a27c, type: 3}
+  victory: {fileID: 8300000, guid: 0bd74d9319541244a89b4d67d55e2114, type: 3}
+  defeat: {fileID: 8300000, guid: d6415178aa0a5ca419928e8157f29c40, type: 3}

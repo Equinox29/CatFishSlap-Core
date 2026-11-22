@@ -1,0 +1,128 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace CatFishSlap.Phase5
+{
+    // Shared, original dock-wood UI shapes. Generated once so no stock art is shipped.
+    public static class DockUiStyle
+    {
+        private static Sprite buttonSprite, panelSprite, plankSprite, portraitSprite;
+        private static DockTheme theme;
+        public static DockTheme Theme => theme != null ? theme : (theme = Resources.Load<DockTheme>("DockTheme"));
+        public static Sprite MenuSprite => Theme != null ? Theme.menuFrame : PanelSprite;
+        public static Sprite BannerSprite => Theme != null ? Theme.phaseBanner : PanelSprite;
+        public static Sprite TileSprite => Theme != null ? Theme.directionTile : PanelSprite;
+        public static readonly Color Cream = new Color(1f, 0.94f, 0.77f);
+        public static void Banner(Image image) { Panel(image); image.sprite = BannerSprite; image.type = Image.Type.Simple; }
+        public static void Typography(Text text)
+        {
+            if (text == null) return;
+            if (Theme != null && Theme.displayFont != null) text.font = Theme.displayFont;
+            text.fontStyle = FontStyle.Normal;
+            text.color = Cream;
+            var shadow = text.GetComponent<Shadow>();
+            if (shadow == null) shadow = text.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.12f, 0.045f, 0.015f, 1f);
+            shadow.effectDistance = new Vector2(1.5f, -2f);
+        }
+
+        public static Sprite ButtonSprite => Theme != null && Theme.woodButton != null ? Theme.woodButton : buttonSprite ?? (buttonSprite = MakeSprite("DockButton", 0));
+        public static Sprite PanelSprite => Theme != null && Theme.hudPanel != null ? Theme.hudPanel : panelSprite ?? (panelSprite = MakeSprite("DockPanel", 1));
+        public static Sprite PlankSprite => plankSprite ?? (plankSprite = MakeSprite("DockPlank", 2));
+        public static Sprite PortraitSprite => Theme != null && Theme.portraitFrame != null ? Theme.portraitFrame : portraitSprite ?? (portraitSprite = MakePortraitSprite());
+
+        public static void Panel(Image image)
+        {
+            image.sprite = PanelSprite;
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 18f;
+            image.color = Color.white;
+            image.raycastTarget = false;
+        }
+
+        public static void Button(Button button, Color accent)
+        {
+            var image = button.GetComponent<Image>();
+            image.sprite = Theme == null ? ButtonSprite :
+                button.name.Contains("Exit") || button.name.Contains("Disconnect") || button.name.Contains("ReturnToMenu")
+                ? Theme.dangerButton : button.name.Contains("Start") || button.name.Contains("Lock") || button.name.Contains("Continue") || button.name.Contains("Boost") || button.name.Contains("PlayAgain") ? Theme.actionButton : ButtonSprite;
+            foreach (var label in button.GetComponentsInChildren<Text>(true)) Typography(label);
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 18f;
+            image.color = Color.white;
+            var outline = button.GetComponent<Outline>();
+            if (outline == null) outline = button.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.14f, 0.82f, 0.76f, 0.95f);
+            outline.effectDistance = new Vector2(2, -2);
+            outline.enabled = false;
+
+        }
+
+        private static Sprite MakePortraitSprite()
+        {
+            const int size = 96;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.name = "DockPortraitTexture";
+            texture.filterMode = FilterMode.Bilinear;
+            var pixels = new Color32[size * size];
+            for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                var distance = Vector2.Distance(new Vector2(x, y), new Vector2(47.5f, 47.5f));
+                var alpha = Mathf.Clamp01(47f - distance);
+                var color = distance > 42f ? new Color(0.96f, 0.70f, 0.28f) :
+                    distance > 38f ? new Color(0.22f, 0.09f, 0.05f) :
+                    new Color(0.05f, 0.18f, 0.23f);
+                color.a = alpha;
+                pixels[y * size + x] = color;
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+        }
+
+        private static Sprite MakeSprite(string name, int style)
+        {
+            const int width = 128, height = 64;
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            texture.name = name + "Texture";
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+            var pixels = new Color32[width * height];
+            var dark = new Color(0.18f, 0.075f, 0.045f);
+            var wood = new Color(0.48f, 0.225f, 0.11f);
+            var trim = new Color(0.87f, 0.55f, 0.23f);
+            var amber = new Color(0.83f, 0.48f, 0.19f);
+            var navy = new Color(0.025f, 0.105f, 0.15f);
+            for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var edge = Mathf.Min(x, width - 1 - x, y, height - 1 - y);
+                var cx = Mathf.Max(13f - Mathf.Min(x, width - 1 - x), 0f);
+                var cy = Mathf.Max(13f - Mathf.Min(y, height - 1 - y), 0f);
+                var alpha = Mathf.Clamp01(13.6f - Mathf.Sqrt(cx * cx + cy * cy));
+                var grain = Mathf.Sin(x * 0.17f + Mathf.Sin(y * 0.21f) * 1.6f) * 0.025f +
+                            Mathf.Sin(y * 0.46f + x * 0.035f) * 0.025f;
+                Color color;
+                if (edge < 3) color = dark;
+                else if (edge < 6) color = trim;
+                else if (style == 1 && edge >= 13) color = navy;
+                else if (style == 0 && edge >= 10)
+                    color = amber * (0.94f + y / 380f + grain);
+                else
+                    color = wood * (1.02f + grain);
+                if (style == 2 && (Mathf.Abs(y - 17) <= 1 || Mathf.Abs(y - 47) <= 1))
+                    color = dark * 0.82f;
+                if (style == 0 && y > 45 && edge >= 10) color *= 0.84f;
+                color.a = alpha;
+                pixels[y * width + x] = color;
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, width, height),
+                new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
+                new Vector4(16, 16, 16, 16));
+        }
+    }
+}
+

@@ -6,7 +6,22 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
+    path: Assets/Scenes/MultiplayerGame.unity
+    guid: d18aae43237973049a48141a9e06ad97
+  - enabled: 1
+    path: Assets/Scenes/Development/SlapPrototype.unity
+    guid: e2dde756a3f83654ca6a5725f6a29f35
+  - enabled: 1
+    path: Assets/Scenes/Development/FishPrototype.unity
+    guid: d0d280abe06fda6489141f8e875a2a62
+  - enabled: 1
+    path: Assets/Scenes/Development/RpsPrototype.unity
+    guid: c7043ac39c0fa524c9707601741fd0ec
+  - enabled: 1
+    path: Assets/Scenes/Development/NetworkingPrototype.unity
+    guid: 84249fcebd1f9a34286e4a0dff3e4de3
+  - enabled: 1
+    path: Assets/Scenes/Development/SampleScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

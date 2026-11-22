@@ -1,0 +1,26 @@
+{
+  "name": "CatFishSlap.Networking",
+  "rootNamespace": "CatFishSlap.Networking",
+  "references": [
+    "Unity.Netcode.Runtime",
+    "Unity.Networking.Transport",
+    "UnityEngine.UI"
+  ],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "CFS_HAS_NGO",
+    "CFS_HAS_UTP"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.netcode.gameobjects",
+      "expression": "2.7.0",
+      "define": "CFS_HAS_NGO"
+    },
+    {
+      "name": "com.unity.transport",
+      "expression": "2.6.0",
+      "define": "CFS_HAS_UTP"
+    }
+  ]
+}

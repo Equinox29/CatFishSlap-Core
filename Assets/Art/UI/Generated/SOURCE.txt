@@ -1,0 +1,4 @@
+Original UI art generated for CatFishSlap with OpenAI image generation, 2026-11-14.
+DockButton.png: text-free orange wood plank button with gold trim and two rivets; transparent background. Generated from a prompt describing the CatFishSlap fishing-dock style and revised with an image edit for tighter framing.
+DockPanel.png: text-free deep navy inset panel with warm wood rim, subtle water motifs, corner rivets, transparent background. Generated from a CatFishSlap-specific prompt.
+These assets are staged for Inspector assignment. The current runtime UI still uses DockUiStyle's existing procedural sprites until Unity visual verification is available.

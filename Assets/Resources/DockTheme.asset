@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de79ba08be9be904e900483f68b751df, type: 3}
+  m_Name: DockTheme
+  m_EditorClassIdentifier: CatFishSlap.UI::CatFishSlap.Phase5.DockTheme
+  menuFrame: {fileID: 21300000, guid: d02711992f5cd4e439b5a7043d931f78, type: 3}
+  phaseBanner: {fileID: 21300000, guid: 162ae3bc62e2c63428df1028edefc26c, type: 3}
+  hudPanel: {fileID: 21300000, guid: 63883eba9470d4d4c9aa8e43af7424c7, type: 3}
+  portraitFrame: {fileID: 21300000, guid: 87bce0cd4fe013549ba095925e5f70f8, type: 3}
+  woodButton: {fileID: 21300000, guid: b1185bf71a8449e8bf90428ee666d4df, type: 3}
+  actionButton: {fileID: 21300000, guid: a82e71e91ba4b8a49a5373ab2aed14f4, type: 3}
+  directionTile: {fileID: 21300000, guid: b6c0fc6468cac9b429741f39645cc373, type: 3}
+  healthHeart: {fileID: 21300000, guid: b4d3ac9be47c1cb4ebfef70e04a2a30e, type: 3}
+  weightGauge: {fileID: 21300000, guid: 353a0d5e35b1f8347ac0872bf0c759d5, type: 3}
+  metalCardFrame: {fileID: 21300000, guid: eab76d1465a3d9f4f99e4a8145625e28, type: 3}
+  dangerButton: {fileID: 21300000, guid: 900a3bb15431ac64a8eb7fa79ba32974, type: 3}
+  displayFont: {fileID: 12800000, guid: d63229f960f0bb34c878ea2d2513f527, type: 3}
+  displayFontTmp: {fileID: 11400000, guid: b969aaa3f617ea3488d3d093aa053acc, type: 2}

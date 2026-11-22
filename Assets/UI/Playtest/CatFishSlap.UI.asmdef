@@ -1,0 +1,25 @@
+{
+  "name": "CatFishSlap.UI",
+  "rootNamespace": "CatFishSlap.UI",
+  "references": [
+    "CatFishSlap.Art",
+    "CatFishSlap.Gameplay",
+    "CatFishSlap.Gameplay.Fish",
+    "CatFishSlap.Gameplay.Match",
+    "CatFishSlap.Networking",
+    "Unity.Netcode.Runtime",
+    "UnityEngine.UI",
+    "Unity.TextMeshPro"
+  ],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "CFS_HAS_NGO"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.netcode.gameobjects",
+      "expression": "2.7.0",
+      "define": "CFS_HAS_NGO"
+    }
+  ]
+}

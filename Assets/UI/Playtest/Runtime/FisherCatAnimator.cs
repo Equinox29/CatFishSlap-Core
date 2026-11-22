@@ -1,0 +1,296 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace CatFishSlap.Phase5
+{
+    // Cutout animation is cosmetic: authoritative direction, HP and block state come from MatchFlowController.
+    public sealed class FisherCatAnimator : MonoBehaviour
+    {
+        private RectTransform root, motion, body, head, leftArm, rightArm, leftLeg, rightLeg, tail, weapon, shield;
+        private Image weaponImage, shieldImage, impactFlash;
+        private readonly Image[] fragments = new Image[6];
+        private readonly Image[] cracks = new Image[2];
+        private readonly Image[] swordTrails = new Image[3];
+        private Vector2 groundAnchor;
+        private Vector2 bodyHome, headHome;
+        private float poseStarted;
+        private Pose pose;
+        private int direction;
+        private bool mirror, attacker, shatterCounted;
+
+        private enum Pose { Idle, Attack, Block, Hit, Victory, Defeat, ResultVictory, ResultDefeat }
+        public bool IsAttacker => attacker;
+        public bool IsResultPose => pose == Pose.ResultVictory || pose == Pose.ResultDefeat;
+        public int ShieldShatterCount { get; private set; }
+        public bool ShieldRestored => shield != null && shield.gameObject.activeSelf;
+
+        private void Awake()
+        {
+            root = (RectTransform)transform;
+            motion = transform.Find("BodyMotion") as RectTransform;
+            if (motion == null) { Debug.LogError("[CFS-CAT] BodyMotion missing"); return; }
+            body = motion.Find("Body") as RectTransform;
+            head = motion.Find("HeadPivot") as RectTransform;
+            leftArm = motion.Find("LeftArmPivot") as RectTransform;
+            rightArm = motion.Find("RightArmPivot") as RectTransform;
+            leftLeg = motion.Find("LeftLegPivot") as RectTransform;
+            rightLeg = motion.Find("RightLegPivot") as RectTransform;
+            tail = motion.Find("TailPivot") as RectTransform;
+            weapon = motion.Find("WeaponGrip") as RectTransform;
+            shield = motion.Find("ShieldGrip") as RectTransform;
+            weaponImage = weapon == null ? null : weapon.GetComponent<Image>();
+            shieldImage = shield == null ? null : shield.GetComponent<Image>();
+            bodyHome = body.anchoredPosition;
+            headHome = head.anchoredPosition;
+            groundAnchor = root.anchoredPosition;
+            if (shieldImage != null) CreateShieldBreakEffect();
+            if (weaponImage != null) CreateSwordTrails();
+            SetRole(false);
+        }
+
+        public void SetGroundAnchor(Vector2 anchor)
+        {
+            if (root == null) root = (RectTransform)transform;
+            groundAnchor = anchor;
+            root.anchoredPosition = anchor;
+        }
+        public void SetWeapon(Sprite sprite) { if (weaponImage != null && sprite != null) weaponImage.sprite = sprite; }
+        public void SetFacing(bool faceLeft) { mirror = faceLeft; }
+        public void SetRole(bool isAttacker)
+        {
+            if (attacker == isAttacker && weapon != null && weapon.gameObject.activeSelf == attacker) return;
+            if (attacker != isAttacker && pose != Pose.Idle) Idle();
+            attacker = isAttacker;
+            if (weapon != null) weapon.gameObject.SetActive(attacker);
+            if (shield != null) shield.gameObject.SetActive(!attacker);
+            HideFragments();
+            HideSwordTrails();
+        }
+        public void Attack(int dir) { direction = dir; SetRole(true); SetPose(Pose.Attack); }
+        public void Block(int dir) { direction = dir; SetRole(false); SetPose(Pose.Block); }
+        public void Hit() { SetRole(false); SetPose(Pose.Hit); }
+        public void Victory() => SetPose(Pose.Victory);
+        public void Defeat() => SetPose(Pose.Defeat);
+        public void ShowResultVictory() => SetPose(Pose.ResultVictory);
+        public void ShowResultDefeat() => SetPose(Pose.ResultDefeat);
+        public void Idle() { pose = Pose.Idle; poseStarted = Time.unscaledTime; shatterCounted = false; }
+        private void SetPose(Pose next) { pose = next; poseStarted = Time.unscaledTime; shatterCounted = false; }
+
+        private void Update()
+        {
+            if (body == null || head == null || weapon == null || shield == null) return;
+            var t = Time.unscaledTime - poseStarted;
+            if (pose != Pose.Idle && pose != Pose.Defeat && !IsResultPose && t >= 1.28f) { Idle(); t = 0; }
+            var bob = Mathf.Sin(Time.unscaledTime * 3.1f);
+            root.anchoredPosition = groundAnchor;
+            root.localScale = new Vector3(mirror ? -1 : 1, 1, 1);
+            motion.anchoredPosition = new Vector2(0, bob * 1.1f);
+            motion.localRotation = Quaternion.identity;
+            body.anchoredPosition = bodyHome;
+            head.anchoredPosition = headHome + new Vector2(0, bob * 1.2f);
+            body.localRotation = Quaternion.identity;
+            head.localRotation = Quaternion.Euler(0, 0, bob * 1.5f);
+            tail.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.unscaledTime * 2.4f) * 7);
+            leftArm.localRotation = Quaternion.identity;
+            rightArm.localRotation = Quaternion.identity;
+            if (leftLeg != null) leftLeg.localRotation = Quaternion.Euler(0, 0, -90);
+            if (rightLeg != null) rightLeg.localRotation = Quaternion.identity;
+            weapon.localRotation = Quaternion.Euler(0, 0, -90);
+            weapon.gameObject.SetActive(attacker && !IsResultPose);
+            shield.gameObject.SetActive(!attacker && !IsResultPose);
+            HideFragments();
+            HideSwordTrails();
+            if (pose == Pose.Idle) { SyncEquipment(); return; }
+
+            var wave = Mathf.Sin(Mathf.Clamp01(t / 1.2f) * Mathf.PI);
+            switch (pose)
+            {
+                case Pose.Attack:
+                    // Root moves toward the other cat; signed direction is based on stage side, never gameplay LEFT/RIGHT.
+                    var toward = mirror ? -1f : 1f;
+                    var windup = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / 0.22f));
+                    var lunge = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.22f) / 0.25f));
+                    var recover = 1f - Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.58f) / 0.62f));
+                    root.anchoredPosition = groundAnchor + new Vector2(toward * (-7 * windup + 51 * lunge * recover), 0);
+                    motion.localRotation = Quaternion.Euler(0, 0, -4 * windup + 7 * lunge * recover);
+                    rightArm.localRotation = Quaternion.Euler(0, 0,
+                        (direction == 0 ? 44 : -44) * windup - (direction == 0 ? 103 : -103) * lunge * recover);
+                    weapon.localRotation = Quaternion.Euler(0, 0,
+                        -90 + rightArm.localEulerAngles.z + (direction == 0 ? -12 : 12) * lunge * recover);
+                    if (leftLeg != null) leftLeg.localRotation = Quaternion.Euler(0, 0, -90 - 5 * wave);
+                    if (rightLeg != null) rightLeg.localRotation = Quaternion.Euler(0, 0, 5 * wave);
+                    break;
+                case Pose.Block:
+                    leftArm.localRotation = Quaternion.Euler(0, 0, (direction == 0 ? -32 : 32) * wave);
+                    motion.anchoredPosition += new Vector2(0, -3 * wave);
+                    if (t >= 0.45f)
+                    {
+                        if (!shatterCounted) { ShieldShatterCount++; shatterCounted = true; }
+                        shield.gameObject.SetActive(t < 0.50f || t >= 1.02f);
+                        ShowFragments(t);
+                    }
+                    break;
+                case Pose.Hit:
+                    motion.anchoredPosition += new Vector2(Mathf.Sin(t * 65) * 2 * wave, -7 * wave);
+                    motion.localRotation = Quaternion.Euler(0, 0, 8 * wave);
+                    head.localRotation = Quaternion.Euler(0, 0, 8 * wave);
+                    break;
+                case Pose.Victory:
+                    motion.anchoredPosition += new Vector2(0, 13 * wave);
+                    rightArm.localRotation = Quaternion.Euler(0, 0, -45 * wave);
+                    break;
+                case Pose.Defeat:
+                    motion.anchoredPosition += new Vector2(0, -9);
+                    motion.localRotation = Quaternion.Euler(0, 0, -8);
+                    head.localRotation = Quaternion.Euler(0, 0, -15);
+                    rightArm.localRotation = Quaternion.Euler(0, 0, -32);
+                    break;
+                case Pose.ResultVictory:
+                    var cheer = Mathf.Sin(t * 5.4f);
+                    var rise = Mathf.Clamp01(t / 0.5f);
+                    root.anchoredPosition = groundAnchor + new Vector2(0,
+                        (10 + 10 * Mathf.Max(0, cheer)) * rise);
+                    motion.anchoredPosition += new Vector2(0, 5 * cheer * rise);
+                    head.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 3.6f) * 7);
+                    leftArm.localRotation = Quaternion.Euler(0, 0, 31 + 7 * cheer);
+                    rightArm.localRotation = Quaternion.Euler(0, 0, -31 - 7 * cheer);
+                    if (leftLeg != null) leftLeg.localRotation = Quaternion.Euler(0, 0, -8 * cheer);
+                    if (rightLeg != null) rightLeg.localRotation = Quaternion.Euler(0, 0, 8 * cheer);
+                    break;
+                case Pose.ResultDefeat:
+                    var settle = Mathf.Clamp01(t / 0.7f);
+                    motion.anchoredPosition += new Vector2(0, -10 * settle);
+                    head.anchoredPosition += new Vector2(0, -5 * settle);
+                    head.localRotation = Quaternion.Euler(0, 0, -16 * settle + Mathf.Sin(t * 2.1f) * 2);
+                    leftArm.localRotation = Quaternion.Euler(0, 0, -50 * settle);
+                    rightArm.localRotation = Quaternion.Euler(0, 0, 50 * settle);
+                    tail.localRotation = Quaternion.Euler(0, 0, -25 * settle + Mathf.Sin(t * 1.7f) * 3);
+                    break;
+            }
+            SyncEquipment();
+            if (pose == Pose.Attack && t >= 0.23f && t < 0.64f) ShowSwordTrails(t);
+        }
+
+        private void SyncEquipment()
+        {
+            // Both equipment pivots are children of the common motion rig, but sit above the
+            // head in draw order. Follow the actual paw tips after shoulder rotation.
+            var rightPaw = rightArm.TransformPoint(new Vector3(0, -rightArm.rect.height * rightArm.pivot.y + 8, 0));
+            var leftPaw = leftArm.TransformPoint(new Vector3(0, -leftArm.rect.height * leftArm.pivot.y + 8, 0));
+            weapon.anchoredPosition = motion.InverseTransformPoint(rightPaw);
+            shield.anchoredPosition = motion.InverseTransformPoint(leftPaw);
+            shield.localRotation = leftArm.localRotation;
+        }
+
+        private void CreateSwordTrails()
+        {
+            for (var i = 0; i < swordTrails.Length; i++)
+            {
+                var go = new GameObject("SwordTrail" + i, typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(transform, false);
+                var trail = go.GetComponent<Image>();
+                trail.sprite = weaponImage.sprite;
+                trail.preserveAspect = true;
+                trail.raycastTarget = false;
+                ((RectTransform)go.transform).sizeDelta = weapon.sizeDelta;
+                ((RectTransform)go.transform).pivot = weapon.pivot;
+                swordTrails[i] = trail;
+            }
+            HideSwordTrails();
+        }
+
+        private void HideSwordTrails()
+        {
+            foreach (var trail in swordTrails) if (trail != null) trail.enabled = false;
+        }
+
+        private void ShowSwordTrails(float t)
+        {
+            var center = root.InverseTransformPoint(weapon.position);
+            for (var i = 0; i < swordTrails.Length; i++)
+            {
+                var trail = swordTrails[i];
+                if (trail == null) continue;
+                trail.enabled = true;
+                trail.sprite = weaponImage.sprite;
+                trail.rectTransform.anchoredPosition = new Vector2(center.x - (i + 1) * 9f,
+                    center.y + (direction == 0 ? 1 : -1) * (i + 1) * 8f);
+                trail.rectTransform.localRotation = Quaternion.Inverse(root.rotation) * weapon.rotation;
+                trail.color = new Color(0.66f, 0.96f, 1f,
+                    (1f - Mathf.Clamp01((t - 0.23f) / 0.41f)) * (0.26f - i * 0.055f));
+            }
+        }
+
+        private void CreateShieldBreakEffect()
+        {
+            var flash = new GameObject("ShieldImpactFlash", typeof(RectTransform), typeof(Image));
+            flash.transform.SetParent(transform, false);
+            impactFlash = flash.GetComponent<Image>();
+            impactFlash.sprite = shieldImage.sprite;
+            impactFlash.raycastTarget = false;
+            var flashRect = (RectTransform)flash.transform;
+            flashRect.anchoredPosition = Vector2.zero;
+            flashRect.sizeDelta = new Vector2(130, 130);
+            for (var i = 0; i < cracks.Length; i++)
+            {
+                var node = new GameObject("ShieldCrack" + i, typeof(RectTransform), typeof(Image));
+                node.transform.SetParent(transform, false);
+                var line = node.GetComponent<Image>();
+                line.color = new Color(0.92f, 0.98f, 1f, 0.94f);
+                line.raycastTarget = false;
+                var rect = (RectTransform)node.transform;
+                rect.anchoredPosition = Vector2.zero;
+                rect.sizeDelta = new Vector2(5, i == 0 ? 73 : 58);
+                rect.localRotation = Quaternion.Euler(0, 0, i == 0 ? 37 : -29);
+                cracks[i] = line;
+            }
+            for (var i = 0; i < fragments.Length; i++)
+            {
+                var node = new GameObject("ShieldShard" + i, typeof(RectTransform), typeof(Image));
+                node.transform.SetParent(transform, false);
+                var shard = node.GetComponent<Image>();
+                shard.sprite = shieldImage.sprite;
+                shard.type = Image.Type.Filled;
+                shard.fillMethod = Image.FillMethod.Radial360;
+                shard.fillOrigin = i % 4;
+                shard.fillAmount = 0.20f;
+                shard.raycastTarget = false;
+                ((RectTransform)node.transform).sizeDelta = new Vector2(105, 105);
+                fragments[i] = shard;
+            }
+            HideFragments();
+        }
+
+        private void HideFragments()
+        {
+            if (impactFlash != null) impactFlash.enabled = false;
+            foreach (var crack in cracks) if (crack != null) crack.enabled = false;
+            foreach (var shard in fragments) if (shard != null) shard.enabled = false;
+        }
+
+        private void ShowFragments(float t)
+        {
+            var elapsed = t - 0.45f;
+            var center = (Vector2)root.InverseTransformPoint(shield.TransformPoint(new Vector3(0,
+                (0.5f - shield.pivot.y) * shield.rect.height, 0)));
+            impactFlash.rectTransform.anchoredPosition = center;
+            impactFlash.enabled = elapsed < 0.18f;
+            impactFlash.color = new Color(1, 0.94f, 0.62f, Mathf.Clamp01(1 - elapsed / 0.18f));
+            for (var i = 0; i < cracks.Length; i++)
+            {
+                cracks[i].enabled = t < 0.53f;
+                cracks[i].rectTransform.anchoredPosition = center + new Vector2(i == 0 ? -9 : 12, 0);
+            }
+            for (var i = 0; i < fragments.Length; i++)
+            {
+                var shard = fragments[i];
+                shard.enabled = t >= 0.50f && t < 1.02f;
+                var angle = i * Mathf.PI * 2 / fragments.Length;
+                ((RectTransform)shard.transform).anchoredPosition = center +
+                    new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Mathf.Min(76, elapsed * 140);
+                shard.transform.localRotation = Quaternion.Euler(0, 0, elapsed * (i % 2 == 0 ? 190 : -190));
+                shard.color = new Color(1, 1, 1, Mathf.Clamp01((1.02f - t) / 0.30f));
+            }
+        }
+    }
+}

@@ -1,0 +1,28 @@
+# CatFishSlap Phase 7E SFX sources
+
+All selected clips are from Kenney and CC0. Original archive licenses are alongside this file.
+
+- UI/Hover.ogg from interface-sounds.zip/Audio/select_001.ogg (https://kenney.nl/assets/interface-sounds)
+- UI/Click.ogg from interface-sounds.zip/Audio/click_001.ogg (https://kenney.nl/assets/interface-sounds)
+- UI/Confirm.ogg from interface-sounds.zip/Audio/confirmation_001.ogg (https://kenney.nl/assets/interface-sounds)
+- UI/Back.ogg from interface-sounds.zip/Audio/back_001.ogg (https://kenney.nl/assets/interface-sounds)
+- UI/Disabled.ogg from interface-sounds.zip/Audio/error_001.ogg (https://kenney.nl/assets/interface-sounds)
+- RPS/CardTap.ogg from interface-sounds.zip/Audio/select_004.ogg (https://kenney.nl/assets/interface-sounds)
+- RPS/Lock.ogg from interface-sounds.zip/Audio/close_002.ogg (https://kenney.nl/assets/interface-sounds)
+- RPS/Reveal.ogg from interface-sounds.zip/Audio/open_002.ogg (https://kenney.nl/assets/interface-sounds)
+- RPS/Rock.ogg from impact-sounds.zip/Audio/impactWood_light_000.ogg (https://kenney.nl/assets/impact-sounds)
+- RPS/Paper.ogg from ui-audio.zip/Audio/switch4.ogg (https://kenney.nl/assets/ui-audio)
+- RPS/Scissors.ogg from impact-sounds.zip/Audio/impactMetal_light_000.ogg (https://kenney.nl/assets/impact-sounds)
+- Fish/Draw.ogg from interface-sounds.zip/Audio/drop_002.ogg (https://kenney.nl/assets/interface-sounds)
+- Fish/Puffer.ogg from interface-sounds.zip/Audio/bong_001.ogg (https://kenney.nl/assets/interface-sounds)
+- Fish/Heal.ogg from interface-sounds.zip/Audio/glass_003.ogg (https://kenney.nl/assets/interface-sounds)
+- Fish/Ink.ogg from interface-sounds.zip/Audio/scratch_002.ogg (https://kenney.nl/assets/interface-sounds)
+- Fish/Whale.ogg from interface-sounds.zip/Audio/minimize_002.ogg (https://kenney.nl/assets/interface-sounds)
+- Fish/Snake.ogg from interface-sounds.zip/Audio/question_001.ogg (https://kenney.nl/assets/interface-sounds)
+- Slap/Start.ogg from interface-sounds.zip/Audio/confirmation_004.ogg (https://kenney.nl/assets/interface-sounds)
+- Slap/Slash.ogg from interface-sounds.zip/Audio/scratch_004.ogg (https://kenney.nl/assets/interface-sounds)
+- Slap/Hit.ogg from impact-sounds.zip/Audio/impactPunch_medium_000.ogg (https://kenney.nl/assets/impact-sounds)
+- Slap/Block.ogg from impact-sounds.zip/Audio/impactMetal_medium_000.ogg (https://kenney.nl/assets/impact-sounds)
+- Slap/Shatter.ogg from impact-sounds.zip/Audio/impactGlass_medium_000.ogg (https://kenney.nl/assets/impact-sounds)
+- Results/Victory.ogg from interface-sounds.zip/Audio/maximize_003.ogg (https://kenney.nl/assets/interface-sounds)
+- Results/Defeat.ogg from interface-sounds.zip/Audio/back_003.ogg (https://kenney.nl/assets/interface-sounds)

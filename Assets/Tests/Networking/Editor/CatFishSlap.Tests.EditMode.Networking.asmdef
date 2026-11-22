@@ -1,0 +1,30 @@
+{
+  "name": "CatFishSlap.Tests.EditMode.Networking",
+  "rootNamespace": "CatFishSlap.Tests.EditMode.Networking",
+  "references": [
+    "CatFishSlap.Networking"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "CFS_HAS_NGO",
+    "CFS_HAS_UTP"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.netcode.gameobjects",
+      "expression": "2.7.0",
+      "define": "CFS_HAS_NGO"
+    },
+    {
+      "name": "com.unity.transport",
+      "expression": "2.6.0",
+      "define": "CFS_HAS_UTP"
+    }
+  ]
+}
