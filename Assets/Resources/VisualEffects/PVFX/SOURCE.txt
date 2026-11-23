@@ -1,0 +1,5 @@
+PVFX Foundry 1.2.0 by nerijs (Pixel VFX Studio), CC0 1.0 (see PVFX-LICENSE.txt).
+Source: https://nerijs.itch.io/pvfx-foundry (PVFX-Foundry-1.2.0.zip, 28 MB). Downloaded 2026-11-23.
+Page tags the pack "AI Assisted"; the author states the effects are rendered by their own tool.
+Credit (optional, appreciated): VFX from PVFX Foundry by Pixel VFX Studio.
+Only the "lit" grid sprite sheets and manifests of the effects listed below were copied (frame size/frames/ms are in each .json).

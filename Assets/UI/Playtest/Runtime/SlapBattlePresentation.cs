@@ -23,6 +23,7 @@ namespace CatFishSlap.Phase5
         private Image burst, slash;
         private float slashUntil;
         private PooledUiBurst strikeBurst;
+        private PvfxEffectPlayer pvfx;
         private SfxDirector sfx;
         private int slapId = -1, queuedThrough;
         private readonly Queue<int> strikes = new Queue<int>();
@@ -51,7 +52,7 @@ namespace CatFishSlap.Phase5
             if (burst != null) burst.color = Color.clear;
             if (slash != null) slash.color = Color.clear;
             StopAllCoroutines();
-            strikeBurst?.ResetEffect();
+            strikeBurst?.ResetEffect(); pvfx?.ResetEffects();
         }
 
         public void Initialize(GameVisualLibrary library)
@@ -206,6 +207,10 @@ namespace CatFishSlap.Phase5
             effectRoot.transform.SetParent(stage, false);
             strikeBurst = effectRoot.AddComponent<PooledUiBurst>();
             strikeBurst.Initialize();
+            var pvfxRoot = new GameObject("PvfxEffects", typeof(RectTransform));
+            pvfxRoot.transform.SetParent(stage, false);
+            pvfx = pvfxRoot.AddComponent<PvfxEffectPlayer>();
+            pvfx.Initialize();
             feedbackPanel = ShapeAt(content, "StrikeFeedbackPanel", Color.white, 0, 0, 280, 62);
             DockUiStyle.Panel(feedbackPanel);
             feedback = Label(content, "StrikeFeedback", 0, 0, 280, 62, 42);
@@ -288,7 +293,7 @@ namespace CatFishSlap.Phase5
                 knockoutStarted = -1;
                 feedback.text = string.Empty;
                 cat1.Idle(); cat2.Idle();
-                strikeBurst?.ResetEffect();
+                strikeBurst?.ResetEffect(); pvfx?.ResetEffects();
             }
             if (state.Slap.Resolved && state.Slap.SlapId == state.SlapId &&
                 (phase == RpsPhase.SlapResolution || phase == RpsPhase.SlapResult || slapKnockout))
@@ -336,7 +341,7 @@ namespace CatFishSlap.Phase5
             attacker.Attack(attack);
             if (hit) defender.Hit(); else defender.Block(defense);
             sfx?.Play(SfxCue.Paper, 0.28f);
-            StartCoroutine(StrikeEffects(hit));
+            StartCoroutine(StrikeEffects(hit, defender == cat1));
             feedback.text = hit ? "HIT!" : "BLOCK!";
             feedback.color = hit ? new Color(1, 0.74f, 0.29f) : new Color(0.55f, 1, 0.95f);
             burst.color = hit ? new Color(1, 0.76f, 0.19f, 0.35f) :
@@ -347,7 +352,17 @@ namespace CatFishSlap.Phase5
                 " attack=" + attack + " defense=" + defense + " result=" + (hit ? "HIT" : "BLOCK"));
         }
 
-        private System.Collections.IEnumerator StrikeEffects(bool hit)
+        private void PlayStrikePvfx(bool hit, bool defenderOnLeft)
+        {
+            if (pvfx == null) return;
+            // Aim at the defender's chest; the cats stand on the dock a little below the stage centre.
+            var side = Mathf.Min(330f, lastDockSize.x * 0.32f) * (defenderOnLeft ? -1f : 1f);
+            if (hit) pvfx.Play("crit-hit", new Vector2(side, 30f), 2.8f);
+            else pvfx.Play("parry", new Vector2(side + (defenderOnLeft ? 50f : -50f), 20f), 2.6f,
+                new Color(0.8f, 0.95f, 1f, 1f));
+        }
+
+        private System.Collections.IEnumerator StrikeEffects(bool hit, bool defenderOnLeft)
         {
             // The weapon begins its lunge 0.22s after Attack(). Authoritative hit/block
             // information is already public before this coroutine is started.
@@ -361,6 +376,7 @@ namespace CatFishSlap.Phase5
             }
             yield return new WaitForSecondsRealtime(0.23f);
             if (!CanPresentStrike()) yield break;
+            PlayStrikePvfx(hit, defenderOnLeft);
             if (hit)
             {
                 sfx?.Play(SfxCue.Hit, 0.88f);

@@ -23,6 +23,8 @@ Stored in `Assets/Art/UI/Generated`. Created with the built-in image generation 
 ## Third-party credits
 Lilita One by Juan Montoreano, SIL Open Font License. Downloaded from the Google Fonts official repository: https://github.com/google/fonts/tree/main/ofl/lilitaone . License included in `Assets/Art/UI/Fonts/OFL.txt`.
 
+PVFX Foundry 1.2.0 by nerijs (Pixel VFX Studio), CC0 1.0: 16 sprite-sheet effects under `Assets/Resources/VisualEffects/PVFX` (hit, parry, slash, heal, water and more), played by `PvfxEffectPlayer` on Slap strikes. Source: https://nerijs.itch.io/pvfx-foundry . License, notices and source note are stored beside the sheets. Credit is optional: "VFX from PVFX Foundry by Pixel VFX Studio."
+
 Kenney Particle Pack CC0 effects remain under `Assets/Resources/VisualEffects/Kenney`, with source and license files. They supply ripple, star and slash textures animated by the existing presentation system.
 
 ## Preservation and validation
