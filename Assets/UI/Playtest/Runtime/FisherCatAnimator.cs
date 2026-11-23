@@ -37,6 +37,7 @@ namespace CatFishSlap.Phase5
         private Applied lastApplied, blendFrom;
 
         private enum Pose { Idle, Attack, Block, Hit, Victory, Defeat, ResultVictory, ResultDefeat }
+        public const float DisplayScale = 1.2f;
         public bool IsAttacker => attacker;
         public bool IsResultPose => pose == Pose.ResultVictory || pose == Pose.ResultDefeat;
         public int ShieldShatterCount { get; private set; }
@@ -120,7 +121,9 @@ namespace CatFishSlap.Phase5
             var bob = Mathf.Sin(clock * 3.1f);
             var breath = Mathf.Sin(clock * 2.1f) * 0.5f + 0.5f;
             root.anchoredPosition = groundAnchor;
-            root.localScale = new Vector3(mirror ? -1 : 1, 1, 1);
+            // Fighters read larger on the Slap stage; the result-screen cat keeps its own framing.
+            var stageScale = IsResultPose ? 1f : DisplayScale;
+            root.localScale = new Vector3((mirror ? -1 : 1) * stageScale, stageScale, 1);
             motion.anchoredPosition = new Vector2(0, bob * 1.1f * amp);
             motion.localRotation = Quaternion.identity;
             motion.localScale = Vector3.one;

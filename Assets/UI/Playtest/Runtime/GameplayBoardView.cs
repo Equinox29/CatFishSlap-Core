@@ -768,8 +768,9 @@ namespace CatFishSlap.Phase5
             collectionRect.pivot = Vector2.zero;
             collectionRect.sizeDelta = new Vector2(146, 36);
             collectionRect.anchoredPosition = new Vector2(10, 125);
-            LayoutReveal(ownReveal, -61, height * 0.10f);
-            LayoutReveal(otherReveal, 61, height * 0.10f);
+            // The reveal is the key moment of a turn: nearly twice the old 76 x 106 size.
+            LayoutReveal(ownReveal, -74, height * 0.06f);
+            LayoutReveal(otherReveal, 74, height * 0.06f);
             var decks = new[] { root.Find("FishDeck"), root.Find("RpsDeck") };
             for (var i = 0; i < decks.Length; i++)
             {
@@ -925,7 +926,8 @@ namespace CatFishSlap.Phase5
             var track = Image(name + "Track", meterPanel, null, new Color(0.04f, 0.11f, 0.18f));
             var trackRect = (RectTransform)track.transform;
             trackRect.anchorMin = new Vector2(x - 0.14f, 0.19f);
-            trackRect.anchorMax = new Vector2(x + 0.14f, 0.84f);
+            // Leave room above the gauge rim so the YOU / RIVAL captions are not covered.
+            trackRect.anchorMax = new Vector2(x + 0.14f, 0.77f);
             trackRect.offsetMin = trackRect.offsetMax = Vector2.zero;
             var gauge = Image(name + "GaugeRim", trackRect, DockUiStyle.Theme.weightGauge, Color.white);
             gauge.rectTransform.anchorMin = Vector2.zero; gauge.rectTransform.anchorMax = Vector2.one;
@@ -948,8 +950,8 @@ namespace CatFishSlap.Phase5
             var caption = Label(name + "Caption", meterPanel, 14, TextAnchor.MiddleCenter);
             caption.text = name == "Player" ? "YOU" : "RIVAL";
             var captionRect = (RectTransform)caption.transform;
-            captionRect.anchorMin = new Vector2(x - 0.21f, 0.84f);
-            captionRect.anchorMax = new Vector2(x + 0.21f, 0.89f);
+            captionRect.anchorMin = new Vector2(x - 0.21f, 0.79f);
+            captionRect.anchorMax = new Vector2(x + 0.21f, 0.87f);
             captionRect.offsetMin = captionRect.offsetMax = Vector2.zero;
         }
 
@@ -1004,7 +1006,7 @@ namespace CatFishSlap.Phase5
             var rect = (RectTransform)visual.transform;
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(76, 106);
+            rect.sizeDelta = new Vector2(118, 165);
             rect.anchoredPosition = new Vector2(x, y);
         }
 

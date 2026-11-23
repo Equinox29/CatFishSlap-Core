@@ -76,9 +76,11 @@ namespace CatFishSlap.Phase2
             var result = match.Slap;
             heading.text = phase == RpsPhase.MatchComplete ? "MATCH COMPLETE" :
                 phase == RpsPhase.RoundComplete ? "ROUND COMPLETE" :
-                "DIGITAL SLAP | " + (match.Attacker == player ? "ATTACKER" : "DEFENDER");
-            scoreText.text = "Round " + match.Round + "  |  Player 1 " + match.Player1Wins +
-                " - " + match.Player2Wins + " Player 2";
+                "SLAP ROUND | " + (match.Attacker == player ? "YOU ATTACK" : "YOU DEFEND");
+            // Scores read from the local player's side, not as "Player 1 / Player 2".
+            var mineWins = player == 1 ? match.Player1Wins : match.Player2Wins;
+            var theirWins = player == 1 ? match.Player2Wins : match.Player1Wins;
+            scoreText.text = "Round " + match.Round + "  |  You " + mineWins + " - " + theirWins + " Rival";
             statusText.text = selection ?
                 (mineLocked ? "Pattern locked. " + (otherLocked ? "Resolving..." : "Waiting for opponent") :
                     "Choose three directions | " + (player == 1 ? match.Player1Seconds : match.Player2Seconds) +
@@ -87,8 +89,8 @@ namespace CatFishSlap.Phase2
                     ? "Revealing Slap " + (match.RevealedSteps + 1) + " of 3"
                     : "Finalizing Slap result" :
                 phase == RpsPhase.SlapResult ? "Both players continue to next Slap or RPS" :
-                phase == RpsPhase.RoundComplete ? "Player " + match.RoundWinner + " wins this round" :
-                phase == RpsPhase.MatchComplete ? "Player " + match.MatchWinner + " wins the match" : "Preparing Slap";
+                phase == RpsPhase.RoundComplete ? (match.RoundWinner == player ? "You win this round" : "Rival wins this round") :
+                phase == RpsPhase.MatchComplete ? (match.MatchWinner == player ? "You win the match" : "Rival wins the match") : "Preparing Slap";
             patternControls.SetActive(selection);
             lockButton.gameObject.SetActive(selection);
             lockButton.interactable = !mineLocked && !submitted &&

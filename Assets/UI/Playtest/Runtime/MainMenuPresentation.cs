@@ -76,17 +76,22 @@ namespace CatFishSlap.Phase5
 
             var home = pages[(int)Page.Home].transform;
             HideLegacy(Required("Title"));
-            AddHeading(home, "WELCOME ABOARD", 24, 32);
-            CreateButton(home, "PlayVsBotButton", "PLAY VS BOT", 52, BrightAqua, HoverAqua)
-                .onClick.AddListener(() => Show(Page.Bot));
+            // Visual hierarchy: one dominant action, two supporting ones, and a quiet exit.
+            AddHeading(home, "Pick cards. Catch fish. Slap.", 22, 30);
+            var playButton = CreateButton(home, "PlayVsBotButton", "PLAY VS BOT", 70, BrightAqua, HoverAqua);
+            playButton.onClick.AddListener(() => Show(Page.Bot));
+            var playLabel = playButton.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (playLabel != null) playLabel.fontSize = 38;
             CreateButton(home, "MultiplayerButton", "MULTIPLAYER", 52, DeepBlue, MutedAqua)
                 .onClick.AddListener(() => Show(Page.Multiplayer));
-            CreateButton(home, "OptionsButton", "OPTIONS", 52, DeepBlue, MutedAqua)
+            CreateButton(home, "OptionsButton", "OPTIONS", 44, DeepBlue, MutedAqua)
                 .onClick.AddListener(() => Show(Page.Options));
-            CreateButton(home, "HowToPlayButton", "HOW TO PLAY", 42, DeepBlue, MutedAqua)
+            CreateButton(home, "HowToPlayButton", "HOW TO PLAY", 40, DeepBlue, MutedAqua)
                 .onClick.AddListener(() => Show(Page.HowToPlay));
-            MoveButton("ExitButton", home, 52, new Color(0.43f, 0.20f, 0.27f),
-                new Color(0.57f, 0.27f, 0.31f), "EXIT GAME");
+            MoveButton("ExitButton", home, 34, new Color(0.17f, 0.27f, 0.34f),
+                new Color(0.43f, 0.20f, 0.27f), "EXIT GAME");
+            var exitText = home.Find("ExitButton").GetComponentInChildren<UnityEngine.UI.Text>(true);
+            if (exitText != null) exitText.fontSize = 17;
 
             var bot = pages[(int)Page.Bot].transform;
             MoveLabel("BotHeading", bot, 42, "PLAYER VS BOT", 25, Gold);

@@ -101,6 +101,68 @@ namespace CatFishSlap.Phase5
             var size = canvasRect.rect.size;
             if (size != lastCanvasSize) ApplyLayout();
             UpdateMusic();
+            if (Time.unscaledTime >= nextFontPassAt)
+            {
+                nextFontPassAt = Time.unscaledTime + 0.5f;
+                ApplyDisplayFonts();
+            }
+        }
+
+        // One display typeface for every label. Texts created later by any presentation script are caught
+        // within half a second. A label keeps its old font if the display font cannot draw all its characters
+        // (for example the arrow glyphs on the Slap direction tiles).
+        private static readonly System.Collections.Generic.List<Text> TextScratch =
+            new System.Collections.Generic.List<Text>();
+        private static readonly System.Collections.Generic.List<TMPro.TMP_Text> TmpScratch =
+            new System.Collections.Generic.List<TMPro.TMP_Text>();
+        private float nextFontPassAt;
+
+        private void ApplyDisplayFonts()
+        {
+            var theme = DockUiStyle.Theme;
+            if (theme == null || canvasRect == null) return;
+            var display = theme.displayFont;
+            if (display != null)
+            {
+                canvasRect.GetComponentsInChildren(true, TextScratch);
+                foreach (var label in TextScratch)
+                {
+                    if (label == null || label.font == display) continue;
+                    if (!CanDraw(display, label.text)) continue;
+                    label.font = display;
+                    if (label.fontStyle == FontStyle.Bold) label.fontStyle = FontStyle.Normal;
+                }
+                TextScratch.Clear();
+            }
+            var displayTmp = theme.displayFontTmp;
+            if (displayTmp != null)
+            {
+                canvasRect.GetComponentsInChildren(true, TmpScratch);
+                foreach (var label in TmpScratch)
+                {
+                    if (label == null || label.font == displayTmp) continue;
+                    if (!CanDraw(displayTmp, label.text)) continue;
+                    label.font = displayTmp;
+                    if ((label.fontStyle & TMPro.FontStyles.Bold) != 0) label.fontStyle &= ~TMPro.FontStyles.Bold;
+                }
+                TmpScratch.Clear();
+            }
+        }
+
+        private static bool CanDraw(Font font, string text)
+        {
+            if (string.IsNullOrEmpty(text)) return true;
+            foreach (var c in text)
+                if (c > ' ' && !font.HasCharacter(c)) return false;
+            return true;
+        }
+
+        private static bool CanDraw(TMPro.TMP_FontAsset font, string text)
+        {
+            if (string.IsNullOrEmpty(text)) return true;
+            foreach (var c in text)
+                if (c > ' ' && c != '<' && !font.HasCharacter(c, true, true)) return false;
+            return true;
         }
 
         private void CreateMusicControl()
