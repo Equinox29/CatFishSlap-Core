@@ -386,7 +386,7 @@ namespace CatFishSlap.Phase2
         {
             if (!enableFish || !matchActive || !PlayersAvailable() || fishMatch == null ||
                 phase.Value != RpsPhase.BuffDecision || requestedTurnId != turnId.Value ||
-                player != result.Value.Winner ||
+                (player != 1 && player != 2) || player != result.Value.Winner ||
                 (choice != BuffChoice.Boost && choice != BuffChoice.Debuff) ||
                 (choice == BuffChoice.Debuff && !fishMatch.CanDebuff(player)))
                 return false;
@@ -411,7 +411,7 @@ namespace CatFishSlap.Phase2
         {
             if (!enableFish || !matchActive || !PlayersAvailable() || fishMatch == null ||
                 phase.Value != RpsPhase.FishPick || requestedTurnId != turnId.Value ||
-                player != pondPicker.Value || slot < 0 || slot >= PondCardCount ||
+                (player != 1 && player != 2) || player != pondPicker.Value || slot < 0 || slot >= PondCardCount ||
                 (pondAvailableMask.Value & (1 << slot)) == 0) return false;
             selectedFish[player - 1] = pondTypes[slot];
             pondTypes[slot] = fishMatch.DrawType();
@@ -658,7 +658,7 @@ namespace CatFishSlap.Phase2
             Debug.Log("[CFS-FISH] PRIVATE counts=" + first.Cards.Length + "," + second.Cards.Length);
         }
 
-        [Rpc(SendTo.SpecifiedInParams)]
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
         private void FishPrivateRpc(string payload, RpcParams rpcParams = default)
         {
             localFish = JsonUtility.FromJson<FishPrivatePacket>(payload);
@@ -670,7 +670,7 @@ namespace CatFishSlap.Phase2
             FishEventRpc(message);
         }
 
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         private void FishEventRpc(string message) => RecordFishEvent(message);
 
         private void RecordFishEvent(string message)
@@ -756,7 +756,7 @@ namespace CatFishSlap.Phase2
                     RpcTarget.Single(remoteClientId, RpcTargetUse.Temp));
         }
 
-        [Rpc(SendTo.SpecifiedInParams)]
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
         private void HandRpc(RpsCard first, RpsCard second, RpsCard third, int currentTurn, RpcParams rpcParams = default)
         {
             SetLocalHand(first, second, third, currentTurn);
@@ -769,7 +769,7 @@ namespace CatFishSlap.Phase2
             Debug.Log("[CFS-RPS] PRIVATE_HAND turn=" + currentTurn + " ids=" + first.Id + "," + second.Id + "," + third.Id);
         }
 
-        [Rpc(SendTo.SpecifiedInParams)]
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
         private void RejectionRpc(string reason, RpcParams rpcParams = default)
         {
             lastRejection = reason;

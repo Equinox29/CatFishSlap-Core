@@ -297,7 +297,7 @@ namespace CatFishSlap.Phase3
         public bool ChoosePufferRecipient(int sender, int recipient, out string publicEvent)
         {
             publicEvent = string.Empty;
-            if (!drawing || sender != pendingPufferOwner || (recipient != 1 && recipient != 2)) return false;
+            if (!drawing || pendingPufferOwner == 0 || sender != pendingPufferOwner || (recipient != 1 && recipient != 2)) return false;
             var card = draws[drawOrder[drawIndex]];
             if (card.Type != FishType.Pufferfish) return false;
             pendingPufferOwner = 0;

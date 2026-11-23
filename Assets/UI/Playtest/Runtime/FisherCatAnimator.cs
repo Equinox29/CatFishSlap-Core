@@ -18,6 +18,24 @@ namespace CatFishSlap.Phase5
         private int direction;
         private bool mirror, attacker, shatterCounted;
 
+        // Presentation polish state. Everything here is cosmetic and never read by gameplay code.
+        private Image[] tintTargets = new Image[0];
+        private Color[] tintOriginal = new Color[0];
+        private bool tinted;
+        private float phase;
+        private bool reducedMotion;
+        private float nextPrefAt;
+        private Vector3 bodyScaleHome = Vector3.one;
+        private bool haveApplied;
+        private float blendStart, blendDuration;
+
+        private struct Applied
+        {
+            public Vector2 root, motion, head;
+            public float motionZ, headZ, leftArmZ, rightArmZ, tailZ, leftLegZ, rightLegZ, weaponZ;
+        }
+        private Applied lastApplied, blendFrom;
+
         private enum Pose { Idle, Attack, Block, Hit, Victory, Defeat, ResultVictory, ResultDefeat }
         public bool IsAttacker => attacker;
         public bool IsResultPose => pose == Pose.ResultVictory || pose == Pose.ResultDefeat;
@@ -43,6 +61,10 @@ namespace CatFishSlap.Phase5
             bodyHome = body.anchoredPosition;
             headHome = head.anchoredPosition;
             groundAnchor = root.anchoredPosition;
+            bodyScaleHome = body.localScale;
+            phase = (GetInstanceID() & 255) * 0.0245f; // keeps two cats from bobbing in lockstep
+            RefreshMotionPreference();
+            CollectTintTargets();
             if (shieldImage != null) CreateShieldBreakEffect();
             if (weaponImage != null) CreateSwordTrails();
             SetRole(false);
@@ -73,24 +95,43 @@ namespace CatFishSlap.Phase5
         public void Defeat() => SetPose(Pose.Defeat);
         public void ShowResultVictory() => SetPose(Pose.ResultVictory);
         public void ShowResultDefeat() => SetPose(Pose.ResultDefeat);
-        public void Idle() { pose = Pose.Idle; poseStarted = Time.unscaledTime; shatterCounted = false; }
-        private void SetPose(Pose next) { pose = next; poseStarted = Time.unscaledTime; shatterCounted = false; }
+        public void Idle() { BeginBlend(0.14f); pose = Pose.Idle; poseStarted = Time.unscaledTime; shatterCounted = false; }
+        private void SetPose(Pose next)
+        {
+            RefreshMotionPreference();
+            // Defeat and result poses start instantly; everything else eases in from the last drawn frame.
+            var instant = next == Pose.Defeat || next == Pose.ResultVictory || next == Pose.ResultDefeat;
+            BeginBlend(instant ? 0f : 0.08f);
+            pose = next;
+            poseStarted = Time.unscaledTime;
+            shatterCounted = false;
+        }
 
         private void Update()
         {
             if (body == null || head == null || weapon == null || shield == null) return;
             var t = Time.unscaledTime - poseStarted;
             if (pose != Pose.Idle && pose != Pose.Defeat && !IsResultPose && t >= 1.28f) { Idle(); t = 0; }
-            var bob = Mathf.Sin(Time.unscaledTime * 3.1f);
+            if (Time.unscaledTime >= nextPrefAt) RefreshMotionPreference();
+            if (pose != Pose.Hit) RestoreTint();
+            var amp = reducedMotion ? 0.4f : 1f;
+            var away = mirror ? 1f : -1f; // away from the opposing cat
+            var clock = Time.unscaledTime + phase;
+            var bob = Mathf.Sin(clock * 3.1f);
+            var breath = Mathf.Sin(clock * 2.1f) * 0.5f + 0.5f;
             root.anchoredPosition = groundAnchor;
             root.localScale = new Vector3(mirror ? -1 : 1, 1, 1);
-            motion.anchoredPosition = new Vector2(0, bob * 1.1f);
+            motion.anchoredPosition = new Vector2(0, bob * 1.1f * amp);
             motion.localRotation = Quaternion.identity;
+            motion.localScale = Vector3.one;
             body.anchoredPosition = bodyHome;
-            head.anchoredPosition = headHome + new Vector2(0, bob * 1.2f);
+            body.localScale = new Vector3(bodyScaleHome.x * (1 + 0.006f * breath * amp),
+                bodyScaleHome.y * (1 + 0.018f * breath * amp), bodyScaleHome.z);
+            head.anchoredPosition = headHome + new Vector2(0, (bob * 1.2f + breath * 0.8f) * amp);
             body.localRotation = Quaternion.identity;
-            head.localRotation = Quaternion.Euler(0, 0, bob * 1.5f);
-            tail.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.unscaledTime * 2.4f) * 7);
+            head.localRotation = Quaternion.Euler(0, 0, bob * 1.5f * amp);
+            tail.localRotation = Quaternion.Euler(0, 0,
+                Mathf.Sin(clock * 2.4f) * 7 * amp + Mathf.Sin(clock * 5.3f) * 2.5f * amp);
             leftArm.localRotation = Quaternion.identity;
             rightArm.localRotation = Quaternion.identity;
             if (leftLeg != null) leftLeg.localRotation = Quaternion.Euler(0, 0, -90);
@@ -100,7 +141,7 @@ namespace CatFishSlap.Phase5
             shield.gameObject.SetActive(!attacker && !IsResultPose);
             HideFragments();
             HideSwordTrails();
-            if (pose == Pose.Idle) { SyncEquipment(); return; }
+            if (pose == Pose.Idle) { ApplyBlend(); SyncEquipment(); return; }
 
             var wave = Mathf.Sin(Mathf.Clamp01(t / 1.2f) * Mathf.PI);
             switch (pose)
@@ -111,7 +152,7 @@ namespace CatFishSlap.Phase5
                     var windup = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / 0.22f));
                     var lunge = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.22f) / 0.25f));
                     var recover = 1f - Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.58f) / 0.62f));
-                    root.anchoredPosition = groundAnchor + new Vector2(toward * (-7 * windup + 51 * lunge * recover), 0);
+                    root.anchoredPosition = groundAnchor + new Vector2(toward * (-7 * windup + 51 * lunge * recover) * amp, 0);
                     motion.localRotation = Quaternion.Euler(0, 0, -4 * windup + 7 * lunge * recover);
                     rightArm.localRotation = Quaternion.Euler(0, 0,
                         (direction == 0 ? 44 : -44) * windup - (direction == 0 ? 103 : -103) * lunge * recover);
@@ -122,7 +163,11 @@ namespace CatFishSlap.Phase5
                     break;
                 case Pose.Block:
                     leftArm.localRotation = Quaternion.Euler(0, 0, (direction == 0 ? -32 : 32) * wave);
-                    motion.anchoredPosition += new Vector2(0, -3 * wave);
+                    motion.anchoredPosition += new Vector2(0, -3 * wave * amp);
+                    // The blow lands at 0.45 s (the shield shatters): shove the whole cat back and let it settle.
+                    var shove = Mathf.Clamp01((t - 0.42f) / 0.05f) *
+                        (1f - Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.47f) / 0.30f)));
+                    root.anchoredPosition = groundAnchor + new Vector2(away * 9f * shove * amp, 0);
                     if (t >= 0.45f)
                     {
                         if (!shatterCounted) { ShieldShatterCount++; shatterCounted = true; }
@@ -131,12 +176,20 @@ namespace CatFishSlap.Phase5
                     }
                     break;
                 case Pose.Hit:
-                    motion.anchoredPosition += new Vector2(Mathf.Sin(t * 65) * 2 * wave, -7 * wave);
-                    motion.localRotation = Quaternion.Euler(0, 0, 8 * wave);
-                    head.localRotation = Quaternion.Euler(0, 0, 8 * wave);
+                    // Sharp knockback, squash on impact, rattle that decays, head snap and a brief red flash.
+                    var kick = Mathf.Clamp01(t / 0.05f) *
+                        (1f - Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.10f) / 0.55f)));
+                    var rattle = Mathf.Clamp01(1f - t / 0.45f);
+                    var squash = Mathf.Clamp01(t / 0.03f) * Mathf.Clamp01(1f - t / 0.20f);
+                    root.anchoredPosition = groundAnchor + new Vector2(away * 26f * kick * amp, 0);
+                    motion.anchoredPosition += new Vector2(Mathf.Sin(t * 70) * 4f * rattle * amp, -7 * wave * amp);
+                    motion.localRotation = Quaternion.Euler(0, 0, 8 * wave * amp);
+                    motion.localScale = new Vector3(1 + 0.10f * squash * amp, 1 - 0.14f * squash * amp, 1);
+                    head.localRotation = Quaternion.Euler(0, 0, 18 * wave * amp);
+                    ApplyHitTint(1f - Mathf.Clamp01(t / 0.18f));
                     break;
                 case Pose.Victory:
-                    motion.anchoredPosition += new Vector2(0, 13 * wave);
+                    motion.anchoredPosition += new Vector2(0, (13 * wave + 6 * Mathf.Abs(Mathf.Sin(t * 9)) * wave) * amp);
                     rightArm.localRotation = Quaternion.Euler(0, 0, -45 * wave);
                     break;
                 case Pose.Defeat:
@@ -167,8 +220,91 @@ namespace CatFishSlap.Phase5
                     tail.localRotation = Quaternion.Euler(0, 0, -25 * settle + Mathf.Sin(t * 1.7f) * 3);
                     break;
             }
+            ApplyBlend();
             SyncEquipment();
             if (pose == Pose.Attack && t >= 0.23f && t < 0.64f) ShowSwordTrails(t);
+        }
+
+        private void RefreshMotionPreference()
+        {
+            reducedMotion = PlayerPrefs.GetInt("CFS_ReducedMotion", 0) == 1;
+            nextPrefAt = Time.unscaledTime + 1f;
+        }
+
+        // Ease from the last drawn frame into the new pose (or back to idle) instead of snapping.
+        private void BeginBlend(float duration)
+        {
+            blendFrom = lastApplied;
+            blendStart = Time.unscaledTime;
+            blendDuration = haveApplied ? duration : 0f;
+        }
+
+        private static float Z(RectTransform rect) => rect == null ? 0f : rect.localEulerAngles.z;
+        private static void SetZ(RectTransform rect, float z)
+        {
+            if (rect != null) rect.localRotation = Quaternion.Euler(0, 0, z);
+        }
+
+        private void ApplyBlend()
+        {
+            var elapsed = Time.unscaledTime - blendStart;
+            if (blendDuration > 0f && elapsed < blendDuration)
+            {
+                var s = Mathf.SmoothStep(0, 1, elapsed / blendDuration);
+                root.anchoredPosition = Vector2.Lerp(blendFrom.root, root.anchoredPosition, s);
+                motion.anchoredPosition = Vector2.Lerp(blendFrom.motion, motion.anchoredPosition, s);
+                head.anchoredPosition = Vector2.Lerp(blendFrom.head, head.anchoredPosition, s);
+                SetZ(motion, Mathf.LerpAngle(blendFrom.motionZ, Z(motion), s));
+                SetZ(head, Mathf.LerpAngle(blendFrom.headZ, Z(head), s));
+                SetZ(leftArm, Mathf.LerpAngle(blendFrom.leftArmZ, Z(leftArm), s));
+                SetZ(rightArm, Mathf.LerpAngle(blendFrom.rightArmZ, Z(rightArm), s));
+                SetZ(tail, Mathf.LerpAngle(blendFrom.tailZ, Z(tail), s));
+                SetZ(leftLeg, Mathf.LerpAngle(blendFrom.leftLegZ, Z(leftLeg), s));
+                SetZ(rightLeg, Mathf.LerpAngle(blendFrom.rightLegZ, Z(rightLeg), s));
+                SetZ(weapon, Mathf.LerpAngle(blendFrom.weaponZ, Z(weapon), s));
+            }
+            lastApplied = new Applied
+            {
+                root = root.anchoredPosition, motion = motion.anchoredPosition, head = head.anchoredPosition,
+                motionZ = Z(motion), headZ = Z(head), leftArmZ = Z(leftArm), rightArmZ = Z(rightArm),
+                tailZ = Z(tail), leftLegZ = Z(leftLeg), rightLegZ = Z(rightLeg), weaponZ = Z(weapon)
+            };
+            haveApplied = true;
+        }
+
+        private void CollectTintTargets()
+        {
+            // Tint the cat's body parts only; the weapon and shield keep their own colours.
+            var found = new System.Collections.Generic.List<Image>();
+            foreach (var image in motion.GetComponentsInChildren<Image>(true))
+            {
+                if (weapon != null && image.transform.IsChildOf(weapon)) continue;
+                if (shield != null && image.transform.IsChildOf(shield)) continue;
+                found.Add(image);
+            }
+            tintTargets = found.ToArray();
+            tintOriginal = new Color[tintTargets.Length];
+            for (var i = 0; i < tintTargets.Length; i++) tintOriginal[i] = tintTargets[i].color;
+        }
+
+        private void ApplyHitTint(float flash)
+        {
+            var strength = flash * (reducedMotion ? 0.5f : 1f);
+            for (var i = 0; i < tintTargets.Length; i++)
+            {
+                if (tintTargets[i] == null) continue;
+                var original = tintOriginal[i];
+                tintTargets[i].color = Color.Lerp(original, new Color(1f, 0.45f, 0.40f, original.a), strength);
+            }
+            tinted = true;
+        }
+
+        private void RestoreTint()
+        {
+            if (!tinted) return;
+            for (var i = 0; i < tintTargets.Length; i++)
+                if (tintTargets[i] != null) tintTargets[i].color = tintOriginal[i];
+            tinted = false;
         }
 
         private void SyncEquipment()
