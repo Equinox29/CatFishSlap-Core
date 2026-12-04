@@ -66,12 +66,14 @@ namespace CatFishSlap.Phase5
         public static void Button(Button button, Color accent)
         {
             var image = button.GetComponent<Image>();
-            image.sprite = Theme == null ? ButtonSprite :
+            // "Exit Game" is a quiet, darker wood plank: a bright red button on the main menu competes with Play.
+            var quietExit = Theme != null && button.name == "ExitButton";
+            image.sprite = quietExit ? ButtonSprite : Theme == null ? ButtonSprite :
                 button.name.Contains("Exit") || button.name.Contains("Disconnect") || button.name.Contains("ReturnToMenu")
                 ? Theme.dangerButton : button.name.Contains("Start") || button.name.Contains("Lock") || button.name.Contains("Continue") || button.name.Contains("Boost") || button.name.Contains("PlayAgain") ? Theme.actionButton : ButtonSprite;
             foreach (var label in button.GetComponentsInChildren<Text>(true)) Typography(label);
             Slice(image, image.sprite);
-            image.color = Color.white;
+            image.color = quietExit ? new Color(0.62f, 0.5f, 0.44f) : Color.white;
             var outline = button.GetComponent<Outline>();
             if (outline == null) outline = button.gameObject.AddComponent<Outline>();
             outline.effectColor = new Color(0.14f, 0.82f, 0.76f, 0.95f);

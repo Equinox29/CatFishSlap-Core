@@ -79,6 +79,49 @@ namespace CatFishSlap.Phase5.Editor
             AssetDatabase.SaveAssets();
         }
 
+        // Restrained dock-timber frames (R8) replacing the ornate gold-scroll set. Each R8 file takes the import
+        // settings and 9-slice border of the sprite it replaces; the originals stay in place.
+        // Headless: -executeMethod CatFishSlap.Phase5.Editor.UiR4ArtInstaller.InstallFramesR8
+        [MenuItem("CatFishSlap/Playtest/Install R8 Frames")]
+        public static void InstallFramesR8()
+        {
+            var theme = AssetDatabase.LoadAssetAtPath<DockTheme>("Assets/Resources/DockTheme.asset");
+            if (theme == null) { Debug.LogError("[CFS-R8] DockTheme missing"); return; }
+            var menu = ImportLike("Assets/Art/UI/Generated/MenuFrame.png", "Assets/Art/UI/R8/MenuFrame_R8.png");
+            var hud = ImportLike("Assets/Art/UI/Generated/HudPanel.png", "Assets/Art/UI/R8/HudPanel_R8.png");
+            var banner = ImportLike("Assets/Art/UI/Generated/PhaseBanner.png", "Assets/Art/UI/R8/PhaseBanner_R8.png");
+            var portrait = ImportLike("Assets/Art/UI/R4/portrait_frame.png", "Assets/Art/UI/R8/PortraitFrame_R8.png");
+            if (menu == null || hud == null || banner == null || portrait == null)
+            { Debug.LogError("[CFS-R8] a frame sprite is missing; theme unchanged"); return; }
+            // Same field-to-sprite mapping the old art used (HudPanel also served the threshold and settings panels).
+            theme.menuFrame = menu;
+            theme.hudPanel = theme.thresholdPanel = theme.settingsPanel = hud;
+            theme.phaseBanner = theme.noticeSmall = banner;
+            theme.portraitFrame = portrait;
+            EditorUtility.SetDirty(theme);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CFS-R8] frames assigned");
+        }
+
+        private static Sprite ImportLike(string originalPath, string newPath)
+        {
+            var original = AssetImporter.GetAtPath(originalPath) as TextureImporter;
+            AssetDatabase.ImportAsset(newPath);
+            var importer = AssetImporter.GetAtPath(newPath) as TextureImporter;
+            if (original == null || importer == null) return null;
+            var settings = new TextureImporterSettings();
+            original.ReadTextureSettings(settings);
+            importer.SetTextureSettings(settings);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spriteBorder = original.spriteBorder;
+            importer.spritePixelsPerUnit = original.spritePixelsPerUnit;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(newPath);
+        }
+
         // Painted result-screen cats (Assets/Resources/ResultCats/result_catN_victory|defeat.png).
         // Headless: -executeMethod CatFishSlap.Phase5.Editor.UiR4ArtInstaller.ImportResultCats
         [MenuItem("CatFishSlap/Playtest/Import Result Cats")]

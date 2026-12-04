@@ -26,8 +26,23 @@ namespace CatFishSlap.Phase5.Editor
             Debug.Log("[CFS-MENU] Phase 7A menu sprites imported and assigned.");
         }
 
+        // Realistic painted menu background. The original menu_background.png is kept; undo by restoring the
+        // library asset backup. Headless: -executeMethod CatFishSlap.Phase5.Editor.MainMenuAssetInstaller.InstallR7Background
+        [MenuItem("CatFishSlap/Playtest/Install R7 Menu Background")]
+        public static void InstallR7Background()
+        {
+            var background = Import(Folder + "menu_background_R7.png", false);
+            var library = AssetDatabase.LoadAssetAtPath<GameVisualLibrary>("Assets/Art/GameVisualLibrary.asset");
+            if (library == null) throw new System.InvalidOperationException("GameVisualLibrary is missing.");
+            library.backgrounds.mainMenu = background;
+            EditorUtility.SetDirty(library);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CFS-MENU] R7 menu background assigned.");
+        }
+
         private static Sprite Import(string path, bool transparency)
         {
+            AssetDatabase.ImportAsset(path);
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
             if (importer == null) throw new System.IO.FileNotFoundException("Menu PNG missing: " + path);
             var changed = importer.textureType != TextureImporterType.Sprite ||

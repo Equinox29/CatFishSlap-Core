@@ -133,7 +133,7 @@ MonoBehaviour:
     fishIcon: {fileID: 0}
     connectionIcon: {fileID: 0}
   backgrounds:
-    mainMenu: {fileID: 21300000, guid: dc1fcc985aac0d2409153981e44306c5, type: 3}
+    mainMenu: {fileID: 21300000, guid: 7fde03733670ac141989269f81abec48, type: 3}
     gameplay: {fileID: 21300000, guid: 7241f3e212381a24f87836cc91991595, type: 3}
     matchResult: {fileID: 0}
   slapRound:

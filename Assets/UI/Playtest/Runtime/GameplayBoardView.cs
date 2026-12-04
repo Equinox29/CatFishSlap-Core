@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using CatFishSlap.Art;
 using CatFishSlap.Phase1;
@@ -49,21 +49,23 @@ namespace CatFishSlap.Phase5
         private bool wasPicking;
         // Two loose bunches of floating cards, left and right of the centre where the RPS cards land.
         // Offsets are in card widths from the bunch centre, so the groups scale with the card size.
+        // Fish cards are scattered across the pond, not stacked in groups. Each entry is a position as a
+        // fraction of the canvas from its centre; they stay clear of the RPS banner, the centre pile,
+        // the hand and the HUD plates.
         private readonly Vector2[] pondBunchCentre =
         {
-            new Vector2(-0.30f, 0.025f), new Vector2(-0.30f, 0.025f),
-            new Vector2(-0.30f, 0.025f), new Vector2(-0.30f, 0.025f),
-            new Vector2(0.30f, 0.025f), new Vector2(0.30f, 0.025f),
-            new Vector2(0.30f, 0.025f), new Vector2(0.30f, 0.025f)
+            new Vector2(-0.34f, 0.13f), new Vector2(-0.17f, 0.06f),
+            new Vector2(-0.28f, -0.05f), new Vector2(-0.20f, -0.14f),
+            new Vector2(0.31f, 0.11f), new Vector2(0.22f, -0.02f),
+            new Vector2(0.31f, -0.11f), new Vector2(0.34f, 0.015f)
         };
         private readonly Vector2[] pondBunchOffset =
         {
-            // Two neat 2 x 2 groups, one per side of the pond.
-            new Vector2(-0.62f, 0.78f), new Vector2(0.62f, 0.78f),
-            new Vector2(-0.62f, -0.78f), new Vector2(0.62f, -0.78f),
-            new Vector2(-0.62f, 0.78f), new Vector2(0.62f, 0.78f),
-            new Vector2(-0.62f, -0.78f), new Vector2(0.62f, -0.78f)
+            Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero,
+            Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero
         };
+        // Resting tilt of each scattered card, in degrees.
+        private static readonly float[] pondTilt = { -14f, 9f, 17f, -8f, 12f, -16f, 6f, -11f };
         // Poker-style RPS: chosen cards sit face-down in the middle, then flip together.
         private int centreTurn = -1;
         private bool ownCentreSent, otherCentreSent, ownCentreArrived, otherCentreArrived, flipStarted;
@@ -385,8 +387,8 @@ namespace CatFishSlap.Phase5
                 "/" + match.FishThresholdKg + " kg" +
                 (mineInk > 0 ? "\nINK -" + mineInk + "s" : "");
             }
-            // No empty YOU / RIVAL gauge: it appears once either side has fish weight.
-            meterPanel.gameObject.SetActive(mineKg > 0 || otherKg > 0);
+            // The threshold gauge is part of the table and always shown, empty or not.
+            meterPanel.gameObject.SetActive(true);
             phaseLabel.text = "ROUND " + Mathf.Max(1, score.Round) + "  |  " +
                 (match.Phase == RpsPhase.FishPick ?
                     (match.PondPicker == 0 ? "FISH CARD RISING" :
@@ -1075,7 +1077,7 @@ namespace CatFishSlap.Phase5
                 var hover = card.GetComponent<CardHover>().Hovered && card.interactable;
                 var lift = hover ? 8f : 0f;
                 // Paper tilt: leans into its sideways drift, plus a slow pendulum.
-                var tilt = Mathf.Sin(t * 0.61f + phase * 1.3f) * 3f - velocityX * 10f + (i % 2 == 0 ? -3f : 3f);
+                var tilt = Mathf.Sin(t * 0.61f + phase * 1.3f) * 3f - velocityX * 10f + pondTilt[i];
                 // Edge-on flutter: width briefly narrows as the sheet turns in the water.
                 var flutter = 1f - 0.16f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 0.8f + phase)), 6f);
                 var scale = (0.62f + 0.38f * ease) * (hover ? 1.12f : 1f);
@@ -1184,7 +1186,7 @@ namespace CatFishSlap.Phase5
         private void CreateMeter(string name, float x, Color color,
             out RectTransform fill, out UnityEngine.UI.Text value, out UnityEngine.UI.Image frame)
         {
-            var track = Image(name + "Track", meterPanel, null, new Color(0.04f, 0.11f, 0.18f));
+            var track = Image(name + "Track", meterPanel, null, new Color(0.10f, 0.27f, 0.34f));
             var trackRect = (RectTransform)track.transform;
             trackRect.anchorMin = new Vector2(x - 0.16f, 0.19f);
             // Leave room above the gauge rim so the YOU / RIVAL captions are not covered.
@@ -1198,6 +1200,12 @@ namespace CatFishSlap.Phase5
             var inner = Rect(name + "WaterWell", trackRect);
             inner.anchorMin = Vector2.zero; inner.anchorMax = Vector2.one;
             inner.offsetMin = new Vector2(9, 3); inner.offsetMax = new Vector2(-9, -3);
+            // The gauge tube art is black glass inside; an empty well should read as water.
+            var back = Image(name + "WellBack", inner, null, new Color(0.12f, 0.31f, 0.38f, 0.95f));
+            var backRect = back.rectTransform;
+            backRect.anchorMin = Vector2.zero; backRect.anchorMax = Vector2.one;
+            backRect.offsetMin = backRect.offsetMax = Vector2.zero;
+            back.raycastTarget = false;
             var image = Image(name + "Fill", inner, null, color);
             fill = (RectTransform)image.transform;
             fill.anchorMin = new Vector2(0, 0);
@@ -1228,9 +1236,9 @@ namespace CatFishSlap.Phase5
             playerMeterText.text = playerKg + " kg";
             opponentMeterText.text = opponentKg + " kg";
             playerMeterFrame.color = playerKg >= max ? new Color(0.96f, 0.71f, 0.15f) :
-                new Color(0.04f, 0.11f, 0.18f);
+                new Color(0.10f, 0.27f, 0.34f);
             opponentMeterFrame.color = opponentKg >= max ? new Color(0.96f, 0.71f, 0.15f) :
-                new Color(0.04f, 0.11f, 0.18f);
+                new Color(0.10f, 0.27f, 0.34f);
         }
 
         private void CreateFishScroll()
@@ -1784,6 +1792,19 @@ namespace CatFishSlap.Phase5
             outline.enabled = true;
             outline.effectColor = selected || locked || (reveal && winnerGlow) ? accent :
                 new Color(accent.r, accent.g, accent.b, hover || reveal ? 0.85f : 0.52f);
+            if (built)
+            {
+                // The painted face already carries its own gold border with rounded corners. The extra rim
+                // (a rectangle larger than the art, drawn dotted) and the rectangular outline copies (which
+                // tint the whole quad, corners included) made a second, mismatched border, so they are off.
+                // Selection reads through brightness and the paw halo instead.
+                metalFrame.enabled = false;
+                outline.enabled = false;
+                var lit = selected || locked || hover || reveal;
+                face.color = lit ? Color.white : new Color(0.86f, 0.86f, 0.9f);
+                if (pawHalo != null)
+                    pawHalo.color = new Color(accent.r, accent.g, accent.b, lit ? 0.9f : 0.5f);
+            }
             var fallback = transform.Find("FallbackSymbol");
             if (fallback != null)
             {
