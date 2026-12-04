@@ -134,18 +134,18 @@ MonoBehaviour:
     connectionIcon: {fileID: 0}
   backgrounds:
     mainMenu: {fileID: 21300000, guid: dc1fcc985aac0d2409153981e44306c5, type: 3}
-    gameplay: {fileID: 21300000, guid: 7184d320de8ed1c4f8e2a7b19e6ef070, type: 3}
+    gameplay: {fileID: 21300000, guid: 7241f3e212381a24f87836cc91991595, type: 3}
     matchResult: {fileID: 0}
   slapRound:
-    background: {fileID: 21300000, guid: 7d06f26cb37da694d8c7b2ec04bacc42, type: 3}
+    background: {fileID: 21300000, guid: 94d3d0def89c2e54e8181215944c883c, type: 3}
     fisherCat1: {fileID: 8698491181322883744, guid: 92d2267680ece4c49b43d6e875e1f419, type: 3}
     fisherCat2: {fileID: 2845158851021937827, guid: a8e7e44dcc7d13244beba5e40f3be360, type: 3}
     fishWeapons:
-    - {fileID: 21300000, guid: bee7577743bfcf34bb091d8b7dd92eed, type: 3}
-    - {fileID: 21300000, guid: 970eb2349e6fd834496b2b45b1499637, type: 3}
-    - {fileID: 21300000, guid: bac713becc0836d4e924066cd2cae4df, type: 3}
-    - {fileID: 21300000, guid: 554d4c5509a22e6428e4627f02898da1, type: 3}
-    shield: {fileID: 21300000, guid: 3973446fd37e021448d924fb3183123d, type: 3}
+    - {fileID: 21300000, guid: 420e3b5bf0cd8f0439d2c0d22c91f8e1, type: 3}
+    - {fileID: 21300000, guid: 686bce3b359cbfa4792406d1aa388a44, type: 3}
+    - {fileID: 21300000, guid: d627b59413065d74da5435a0ce1369d3, type: 3}
+    - {fileID: 21300000, guid: 835b500ce9b59164fad460ebb1f61390, type: 3}
+    shield: {fileID: 21300000, guid: 3609938596ccb6b488d0ccdfb63c2295, type: 3}
     leftHand: {fileID: 0}
     rightHand: {fileID: 0}
     leftDirection: {fileID: 0}
