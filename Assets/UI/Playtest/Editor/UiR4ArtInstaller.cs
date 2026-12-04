@@ -57,6 +57,28 @@ namespace CatFishSlap.Phase5.Editor
             Debug.Log("[CFS-R6] Dealer cat assigned: " + (theme.dealerIdle != null) + " / " + (theme.dealerDeal != null));
         }
 
+        // First-person forearm sprites (stored upside down on purpose: the first-person half turn stands them up).
+        // Headless: -executeMethod CatFishSlap.Phase5.Editor.UiR4ArtInstaller.ImportFirstPersonArms
+        [MenuItem("CatFishSlap/Playtest/Import First-Person Arms")]
+        public static void ImportFirstPersonArms()
+        {
+            foreach (var name in new[] { "fparm_cat1", "fparm_cat2" })
+            {
+                var path = "Assets/Resources/SlapFpArms/" + name + ".png";
+                AssetDatabase.ImportAsset(path);
+                var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (importer == null) { Debug.LogError("[CFS-FP] Missing " + path); continue; }
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = 100;
+                importer.mipmapEnabled = false;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.alphaIsTransparency = true;
+                importer.SaveAndReimport();
+            }
+            AssetDatabase.SaveAssets();
+        }
+
         // Repainted Slap round background (Assets/Art/SlapRound/Backgrounds/Slap_Round_BG_R6.png).
         // The original Slap_Round_BG.png is kept; undo by restoring the library asset backup.
         // Headless: -executeMethod CatFishSlap.Phase5.Editor.UiR4ArtInstaller.InstallSlapBackground

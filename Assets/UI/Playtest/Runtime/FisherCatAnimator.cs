@@ -144,9 +144,45 @@ namespace CatFishSlap.Phase5
             ApplyFirstPersonVisibility();
         }
 
+        // Painted forearm drawn paw-up, then stored upside down so the first-person half turn stands it upright.
+        private Sprite firstPersonArm;
+        private Sprite sideLeftSprite, sideRightSprite;
+        private Vector2 sideLeftSize, sideRightSize;
+        public void SetFirstPersonArm(Sprite sprite)
+        {
+            firstPersonArm = sprite;
+            ApplyFirstPersonArms();
+        }
+
+        private void ApplyFirstPersonArms()
+        {
+            if (motion == null || leftArm == null || rightArm == null) return;
+            var leftImage = leftArm.GetComponent<Image>();
+            var rightImage = rightArm.GetComponent<Image>();
+            if (sideLeftSprite == null) { sideLeftSprite = leftImage.sprite; sideLeftSize = leftArm.sizeDelta; }
+            if (sideRightSprite == null) { sideRightSprite = rightImage.sprite; sideRightSize = rightArm.sizeDelta; }
+            if (firstPerson && firstPersonArm != null)
+            {
+                var height = sideRightSize.y;
+                var size = new Vector2(height * firstPersonArm.rect.width / firstPersonArm.rect.height, height);
+                leftImage.sprite = rightImage.sprite = firstPersonArm;
+                leftArm.sizeDelta = rightArm.sizeDelta = size;
+                leftArm.localScale = new Vector3(-1f, 1f, 1f); // mirrored: the left paw is the right one flipped
+                rightArm.localScale = Vector3.one;
+            }
+            else
+            {
+                leftImage.sprite = sideLeftSprite; rightImage.sprite = sideRightSprite;
+                leftArm.sizeDelta = sideLeftSize; rightArm.sizeDelta = sideRightSize;
+                var chunky = firstPerson ? new Vector3(1.7f, 1f, 1f) : Vector3.one;
+                leftArm.localScale = rightArm.localScale = chunky;
+            }
+        }
+
         private void ApplyFirstPersonVisibility()
         {
             if (motion == null) return;
+            ApplyFirstPersonArms();
             foreach (var part in new[] { body, head, leftLeg, rightLeg, tail })
             {
                 if (part == null) continue;
@@ -189,6 +225,8 @@ namespace CatFishSlap.Phase5
             var bob = Mathf.Sin(clock * 3.1f);
             var breath = Mathf.Sin(clock * 2.1f) * 0.5f + 0.5f;
             root.anchoredPosition = groundAnchor;
+            // First person: the held paws drift with the viewer's breathing and weight shifting.
+            if (firstPerson) root.anchoredPosition += new Vector2(Mathf.Sin(clock * 0.9f) * 9f, Mathf.Sin(clock * 1.7f) * 6f) * amp;
             // Fighters read larger on the Slap stage; the result-screen cat keeps its own framing.
             var stageScale = IsResultPose ? 1f : DisplayScale;
             root.localScale = new Vector3((mirror ? -1 : 1) * stageScale, stageScale, 1);
@@ -341,9 +379,12 @@ namespace CatFishSlap.Phase5
         // half a turn about the shoulder; the swing angles computed by the poses stay relative to that.
         private void FlipArmsUp()
         {
-            leftArm.localRotation = Quaternion.Euler(0, 0, Z(leftArm) + 180f);
-            rightArm.localRotation = Quaternion.Euler(0, 0, Z(rightArm) + 180f);
-            weapon.localRotation = Quaternion.Euler(0, 0, Z(weapon) + 180f);
+            // The paws also lean in a little toward the middle of the screen, as held arms do.
+            const float lean = 7f;
+            leftArm.localRotation = Quaternion.Euler(0, 0, Z(leftArm) + 180f - lean);
+            rightArm.localRotation = Quaternion.Euler(0, 0, Z(rightArm) + 180f + lean);
+            // The fish is held head up, ready to chop down at the rival (side-on it hangs head down).
+            weapon.localRotation = Quaternion.Euler(0, 0, Z(weapon) + 360f + lean);
         }
 
         private void RefreshMotionPreference()

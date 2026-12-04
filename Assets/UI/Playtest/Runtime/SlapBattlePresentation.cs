@@ -98,6 +98,9 @@ namespace CatFishSlap.Phase5
             cat2 = Instantiate(art.slapRound.fisherCat2, holder2).GetComponent<FisherCatAnimator>();
             localCat = cat1;
             rivalCat = cat2;
+            // Painted first-person paws (optional: the plain cut-out arms are used when they are missing).
+            cat1.SetFirstPersonArm(Resources.Load<Sprite>("SlapFpArms/fparm_cat1"));
+            cat2.SetFirstPersonArm(Resources.Load<Sprite>("SlapFpArms/fparm_cat2"));
             cat1.name = "Player1_FisherCat1";
             cat2.name = "Player2_FisherCat2";
             ApplyPov(1);
@@ -517,16 +520,18 @@ namespace CatFishSlap.Phase5
             // the local paws (with the fish or shield) reach up into the frame from the bottom edge.
             // Both cats share one on-screen height: cat 1's rig is a little taller, so it is scaled down.
             var display = FisherCatAnimator.DisplayScale;
-            var rivalScale = (rivalCat == cat1 ? 1.38f : 1.46f) * unit;
+            var rivalScale = (rivalCat == cat1 ? 1.62f : 1.72f) * unit;
             rivalHolder.localScale = Vector3.one * rivalScale;
             const float feetBelowRoot = 135f; // rig units from the cat's centre down to its feet
-            var feetY = -height * 0.27f;      // feet stand on the planks, just in front of the dock edge
+            var feetY = -height * 0.29f;      // feet stand on the planks, just in front of the dock edge
             rivalCat.SetGroundAnchor(new Vector2(0f, feetY / rivalScale + feetBelowRoot * display));
-            var armScale = 2.2f * unit;
+            // Big paws that run off the bottom edge of the screen, so they read as the viewer's own arms
+            // rather than floating cut-outs.
+            var armScale = 3.0f * unit;
             localHolder.localScale = Vector3.one * armScale;
             // After the half turn the paw tips sit about 83 rig units above the anchor (shoulder -24 plus arm 107).
-            var pawTipY = -height * 0.22f;
-            localCat.SetGroundAnchor(new Vector2(-width * 0.26f / armScale, pawTipY / armScale - 83f));
+            var pawTipY = -height * 0.17f;
+            localCat.SetGroundAnchor(new Vector2(-width * 0.03f / armScale, pawTipY / armScale - 83f));
         }
 
         private void LayoutHud()
@@ -555,12 +560,14 @@ namespace CatFishSlap.Phase5
             Place((RectTransform)strike.transform, 0, top - 240, 240, 34);
             Place(content.Find("PatternPreview") as RectTransform, 0, top - 276,
                 Mathf.Min(350, width * 0.39f), 30);
-            var controlY = -height * 0.29f;
-            Place(choicePanel.rectTransform, 0, controlY - 8,
-                Mathf.Min(410, width * 0.45f), 190);
+            var controlY = -height * 0.25f;
+            // The view is centred on the rival and your paws, so the pattern picker sits at the right edge.
+            var panelWidth = Mathf.Min(410, width * 0.34f);
+            var panelX = width * 0.5f - panelWidth * 0.5f - 18f;
+            Place(choicePanel.rectTransform, panelX, controlY - 8, panelWidth, 190);
             var controls = content.Find("PatternControls") as RectTransform;
-            var controlsWidth = Mathf.Min(390, width * 0.42f);
-            Place(controls, 0, controlY + 22, controlsWidth, 105);
+            var controlsWidth = panelWidth - 20f;
+            Place(controls, panelX, controlY + 22, controlsWidth, 105);
             for (var i = 1; i <= 3; i++)
             {
                 var tile = controls.Find("Slap" + i) as RectTransform;
@@ -572,8 +579,8 @@ namespace CatFishSlap.Phase5
                 Place(tile.Find("Right") as RectTransform, tileWidth * 0.24f, -10,
                     tileWidth * 0.44f, 48);
             }
-            Place(content.Find("LockPattern") as RectTransform, 0,
-                controlY - 60, 250, 48);
+            Place(content.Find("LockPattern") as RectTransform, panelX,
+                controlY - 60, Mathf.Min(250, panelWidth - 40f), 48);
             Place(resultPanel.rectTransform, 0, top - 158,
                 Mathf.Min(310, width * 0.37f), 86);
             Place(content.Find("SlapResult") as RectTransform, 0, top - 158,
