@@ -116,6 +116,73 @@ namespace CatFishSlap.Phase5.Tests
             Assert.That(captured.Count, Is.GreaterThan(3));
         }
 
+        // Plays a whole bot match (no per-phase shots) and captures the final result screen.
+        [UnityTest, Explicit("Dev capture tool")]
+        public IEnumerator CaptureFinalMatchResult()
+        {
+            var width = int.Parse(System.Environment.GetEnvironmentVariable("CFS_CAPTURE_W") ?? "1280");
+            var height = int.Parse(System.Environment.GetEnvironmentVariable("CFS_CAPTURE_H") ?? "720");
+            var dir = System.Environment.GetEnvironmentVariable("CFS_CAPTURE_DIR") ??
+                "C:/Projects/CatFishSlap/Logs/Captures/default";
+            Directory.CreateDirectory(dir);
+            Screen.SetResolution(width, height, false);
+            yield return null;
+            yield return null;
+            var canvas = Object.FindFirstObjectByType<Canvas>();
+            var menu = canvas.transform.Find("MainMenu");
+            Click(menu.Find("MenuShell/MenuContent/HomePanel/PlayVsBotButton").GetComponent<Button>());
+            Click(menu.Find("MenuShell/MenuContent/BotPanel/StartBotMatchButton").GetComponent<Button>());
+            var game = Object.FindFirstObjectByType<MatchFlowController>();
+            for (var frame = 0; frame < 180 && !game.IsSpawned; frame++) yield return null;
+            Assert.That(game.IsSpawned, Is.True);
+            var lastRpsContinue = -1;
+            var deadline = Time.realtimeSinceStartup + 420f;
+            for (var frame = 0; frame < 1000000 && Time.realtimeSinceStartup < deadline &&
+                game.Phase != RpsPhase.MatchComplete; frame++)
+            {
+                switch (game.Phase)
+                {
+                    case RpsPhase.RPSSelection when !game.HostLocked && game.LocalHand.Length == 3:
+                        game.SubmitCard(game.LocalHand[frame % 3].Id, game.TurnId);
+                        break;
+                    case RpsPhase.RPSResult when lastRpsContinue != game.TurnId && game.Result.Resolved:
+                        lastRpsContinue = game.TurnId;
+                        game.Continue(lastRpsContinue);
+                        break;
+                    case RpsPhase.BuffDecision when game.Result.Winner == 1:
+                        game.ChooseBuff(BuffChoice.Boost, game.TurnId);
+                        break;
+                    case RpsPhase.FishPick when game.PondPicker == 1:
+                        for (var slot = 0; slot < game.PondSlots; slot++)
+                            if ((game.PondAvailableMask & (1 << slot)) != 0) { game.PickFish(slot, game.TurnId); break; }
+                        break;
+                    case RpsPhase.FishResolution when game.FishPublic.PendingPufferOwner == 1:
+                        game.ChoosePufferRecipient(2, game.TurnId);
+                        break;
+                    case RpsPhase.SlapPatternSelection when !game.MatchPublic.Player1Locked:
+                        game.SubmitSlap(game.MatchPublic.SlapId, 0, 1, 0);
+                        break;
+                    case RpsPhase.SlapResult:
+                        game.ContinueSlap(game.MatchPublic.SlapId);
+                        break;
+                    case RpsPhase.RoundComplete when game.MatchPublic.MatchWinner == 0:
+                        game.ContinueRound(game.MatchPublic.Round);
+                        break;
+                }
+                yield return new WaitForSecondsRealtime(0.01f);
+            }
+            Assert.That(game.Phase, Is.EqualTo(RpsPhase.MatchComplete), "The bot match did not finish in time.");
+            foreach (var wait in new[] { 1.2f, 3.0f })
+            {
+                yield return new WaitForSecondsRealtime(wait);
+                yield return new WaitForEndOfFrame();
+                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(Path.Combine(dir, "MatchComplete-" + wait.ToString("0.0") + "s-" + tex.width + "x" + tex.height + ".png"),
+                    tex.EncodeToPNG());
+                Object.Destroy(tex);
+            }
+        }
+
         private static void Click(Button button)
         {
             var data = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };

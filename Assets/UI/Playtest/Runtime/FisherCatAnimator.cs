@@ -75,6 +75,7 @@ namespace CatFishSlap.Phase5
             if (shieldImage != null) CreateShieldBreakEffect();
             if (weaponImage != null) CreateSwordTrails();
             SetRole(false);
+            ApplyFirstPersonVisibility();
         }
 
         public void SetGroundAnchor(Vector2 anchor)
@@ -138,15 +139,26 @@ namespace CatFishSlap.Phase5
         // Keep only arms, weapon and shield visible: the local player's own point of view.
         public void SetFirstPerson(bool enabled)
         {
-            if (motion == null) return;
+            // The cat may still be inactive (Awake not run yet), so remember the flag and apply it in Awake too.
             firstPerson = enabled;
+            ApplyFirstPersonVisibility();
+        }
+
+        private void ApplyFirstPersonVisibility()
+        {
+            if (motion == null) return;
             foreach (var part in new[] { body, head, leftLeg, rightLeg, tail })
             {
                 if (part == null) continue;
-                foreach (var image in part.GetComponents<Image>()) image.enabled = !enabled;
+                foreach (var image in part.GetComponentsInChildren<Image>(true)) image.enabled = !firstPerson;
             }
         }
         public bool FirstPerson => firstPerson;
+
+        // The rival seen from the first-person camera: it faces the viewer, so attacks lunge toward the
+        // camera (scale up, drop down) and hits knock it back, instead of sliding sideways.
+        private bool towardCamera;
+        public void SetTowardCamera(bool enabled) { towardCamera = enabled; }
 
         public void Victory() => SetPose(Pose.Victory);
         public void Defeat() => SetPose(Pose.Defeat);
@@ -206,7 +218,7 @@ namespace CatFishSlap.Phase5
                 leftArm.localRotation = Quaternion.Euler(0, 0, 24);
                 rightArm.localRotation = Quaternion.Euler(0, 0, -24);
             }
-            if (pose == Pose.Idle) { ApplyBlend(); SyncEquipment(); return; }
+            if (pose == Pose.Idle) { if (firstPerson) FlipArmsUp(); ApplyBlend(); SyncEquipment(); return; }
 
             var wave = Mathf.Sin(Mathf.Clamp01(t / 1.2f) * Mathf.PI);
             switch (pose)
@@ -217,7 +229,16 @@ namespace CatFishSlap.Phase5
                     var windup = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / 0.22f));
                     var lunge = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.22f) / 0.25f));
                     var recover = 1f - Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.58f) / 0.62f));
-                    root.anchoredPosition = groundAnchor + new Vector2(toward * (-7 * windup + 51 * lunge * recover) * amp, 0);
+                    if (firstPerson)
+                        // Your own paws: rise to wind up, then drive up and into the screen.
+                        root.anchoredPosition = groundAnchor + new Vector2(0, (-10 * windup + 90 * lunge * recover) * amp);
+                    else if (towardCamera)
+                    {
+                        // The rival winds back, then lunges at the camera.
+                        root.anchoredPosition = groundAnchor + new Vector2(0, (8 * windup - 46 * lunge * recover) * amp);
+                        root.localScale *= 1f + (-0.03f * windup + 0.22f * lunge * recover) * amp;
+                    }
+                    else root.anchoredPosition = groundAnchor + new Vector2(toward * (-7 * windup + 51 * lunge * recover) * amp, 0);
                     motion.localRotation = Quaternion.Euler(0, 0, -4 * windup + 7 * lunge * recover);
                     rightArm.localRotation = Quaternion.Euler(0, 0,
                         (direction == 0 ? 44 : -44) * windup - (direction == 0 ? 103 : -103) * lunge * recover);
@@ -232,7 +253,9 @@ namespace CatFishSlap.Phase5
                     // The blow lands at 0.45 s (the shield shatters): shove the whole cat back and let it settle.
                     var shove = Mathf.Clamp01((t - 0.42f) / 0.05f) *
                         (1f - Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.47f) / 0.30f)));
-                    root.anchoredPosition = groundAnchor + new Vector2(away * 9f * shove * amp, 0);
+                    if (firstPerson) root.anchoredPosition = groundAnchor + new Vector2(0, -16f * shove * amp + 30f * wave * amp);
+                    else if (towardCamera) root.localScale *= 1f - 0.05f * shove * amp;
+                    else root.anchoredPosition = groundAnchor + new Vector2(away * 9f * shove * amp, 0);
                     if (t >= 0.45f)
                     {
                         if (!shatterCounted) { ShieldShatterCount++; shatterCounted = true; }
@@ -246,7 +269,14 @@ namespace CatFishSlap.Phase5
                         (1f - Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.10f) / 0.55f)));
                     var rattle = Mathf.Clamp01(1f - t / 0.45f);
                     var squash = Mathf.Clamp01(t / 0.03f) * Mathf.Clamp01(1f - t / 0.20f);
-                    root.anchoredPosition = groundAnchor + new Vector2(away * 26f * kick * amp, 0);
+                    if (firstPerson) root.anchoredPosition = groundAnchor + new Vector2(0, -34f * kick * amp);
+                    else if (towardCamera)
+                    {
+                        // Knocked back into the scene: shrinks away and lifts a little.
+                        root.anchoredPosition = groundAnchor + new Vector2(0, 14f * kick * amp);
+                        root.localScale *= 1f - 0.08f * kick * amp;
+                    }
+                    else root.anchoredPosition = groundAnchor + new Vector2(away * 26f * kick * amp, 0);
                     motion.anchoredPosition += new Vector2(Mathf.Sin(t * 70) * 4f * rattle * amp, -7 * wave * amp);
                     motion.localRotation = Quaternion.Euler(0, 0, 8 * wave * amp);
                     motion.localScale = new Vector3(1 + 0.10f * squash * amp, 1 - 0.14f * squash * amp, 1);
@@ -301,9 +331,19 @@ namespace CatFishSlap.Phase5
                     tail.localRotation = Quaternion.Euler(0, 0, -25 * settle + Mathf.Sin(t * 1.7f) * 3);
                     break;
             }
+            if (firstPerson) FlipArmsUp();
             ApplyBlend();
             SyncEquipment();
             if (pose == Pose.Attack && t >= 0.23f && t < 0.64f) ShowSwordTrails(t);
+        }
+
+        // First person: the paws reach up into the frame from below, so each arm and the fish are turned
+        // half a turn about the shoulder; the swing angles computed by the poses stay relative to that.
+        private void FlipArmsUp()
+        {
+            leftArm.localRotation = Quaternion.Euler(0, 0, Z(leftArm) + 180f);
+            rightArm.localRotation = Quaternion.Euler(0, 0, Z(rightArm) + 180f);
+            weapon.localRotation = Quaternion.Euler(0, 0, Z(weapon) + 180f);
         }
 
         private void RefreshMotionPreference()
@@ -396,7 +436,7 @@ namespace CatFishSlap.Phase5
             var leftPaw = leftArm.TransformPoint(new Vector3(0, -leftArm.rect.height * leftArm.pivot.y + 8, 0));
             weapon.anchoredPosition = motion.InverseTransformPoint(rightPaw);
             shield.anchoredPosition = motion.InverseTransformPoint(leftPaw);
-            shield.localRotation = leftArm.localRotation;
+            shield.localRotation = firstPerson ? Quaternion.Euler(0, 0, Z(leftArm) - 180f) : leftArm.localRotation;
             if (heldDeck != null)
             {
                 var middle = motion.InverseTransformPoint((rightPaw + leftPaw) * 0.5f);

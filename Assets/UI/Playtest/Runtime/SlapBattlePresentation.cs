@@ -404,10 +404,11 @@ namespace CatFishSlap.Phase5
         {
             if (pvfx == null) return;
             // Aim at the defender's chest; the cats stand on the dock a little below the stage centre.
-            var side = Mathf.Min(330f, lastDockSize.x * 0.32f) * (defenderOnLeft ? -1f : 1f);
-            if (hit) pvfx.Play("crit-hit", new Vector2(side, 30f), 2.8f);
-            else pvfx.Play("parry", new Vector2(side + (defenderOnLeft ? 50f : -50f), 20f), 2.6f,
-                new Color(0.8f, 0.95f, 1f, 1f));
+            // First person: the rival is hit at the centre of the frame, you are hit down by your paws.
+            var spot = defenderOnLeft ? new Vector2(-lastDockSize.x * 0.20f, -lastDockSize.y * 0.18f) :
+                new Vector2(0f, -lastDockSize.y * 0.04f);
+            if (hit) pvfx.Play("crit-hit", spot, 2.8f);
+            else pvfx.Play("parry", spot, 2.6f, new Color(0.8f, 0.95f, 1f, 1f));
         }
 
         private System.Collections.IEnumerator StrikeEffects(bool hit, bool defenderOnLeft)
@@ -498,7 +499,9 @@ namespace CatFishSlap.Phase5
             localCat.SetFirstPerson(true);
             rivalCat.SetFirstPerson(false);
             localCat.SetFacing(false);
-            rivalCat.SetFacing(true);
+            rivalCat.SetFacing(false);
+            localCat.SetTowardCamera(false);
+            rivalCat.SetTowardCamera(true);
             if (rivalPortrait != null) rivalPortrait.sprite = HeadOf(rivalCat);
             if (overlay != null) PlaceCats();
         }
@@ -510,15 +513,20 @@ namespace CatFishSlap.Phase5
             var width = lastDockSize.x > 0 ? lastDockSize.x : overlay.rect.width;
             var height = lastDockSize.y > 0 ? lastDockSize.y : overlay.rect.height;
             var unit = Mathf.Clamp(height / 1080f, 0.6f, 1.3f);
-            // Arms are enlarged because they are close to the camera.
-            localHolder.localScale = Vector3.one * (1.45f * unit);
-            rivalHolder.localScale = Vector3.one * (1.2f * unit);
-            var total = FisherCatAnimator.DisplayScale * 1.45f * unit;
-            // Paws hang about 108 rig units below the cat centre; keep them in the lower third.
-            var localAnchor = new Vector2(-Mathf.Min(360f, width * 0.30f), -height * 0.20f + 108f * total) / (1.45f * unit);
-            localCat.SetGroundAnchor(localAnchor);
-            var rivalAnchor = new Vector2(Mathf.Min(300f, width * 0.27f), -20f) / (1.2f * unit);
-            rivalCat.SetGroundAnchor(rivalAnchor);
+            // First-person view. The rival stands whole and centred on the planks, facing the camera; only
+            // the local paws (with the fish or shield) reach up into the frame from the bottom edge.
+            // Both cats share one on-screen height: cat 1's rig is a little taller, so it is scaled down.
+            var display = FisherCatAnimator.DisplayScale;
+            var rivalScale = (rivalCat == cat1 ? 1.38f : 1.46f) * unit;
+            rivalHolder.localScale = Vector3.one * rivalScale;
+            const float feetBelowRoot = 135f; // rig units from the cat's centre down to its feet
+            var feetY = -height * 0.27f;      // feet stand on the planks, just in front of the dock edge
+            rivalCat.SetGroundAnchor(new Vector2(0f, feetY / rivalScale + feetBelowRoot * display));
+            var armScale = 2.2f * unit;
+            localHolder.localScale = Vector3.one * armScale;
+            // After the half turn the paw tips sit about 83 rig units above the anchor (shoulder -24 plus arm 107).
+            var pawTipY = -height * 0.22f;
+            localCat.SetGroundAnchor(new Vector2(-width * 0.26f / armScale, pawTipY / armScale - 83f));
         }
 
         private void LayoutHud()

@@ -199,7 +199,9 @@ namespace CatFishSlap.Phase5.Tests
                 Is.EqualTo(canvas.GetComponent<GameplayBoardView>().Library.slapRound.background));
             Assert.That(overlay.Find("DockBackground").GetSiblingIndex(), Is.LessThan(stage.GetSiblingIndex()));
             Assert.That(((RectTransform)stage.Find("Cat1Holder/Player1_FisherCat1")).anchoredPosition.x, Is.LessThan(0));
-            Assert.That(((RectTransform)stage.Find("Cat2Holder/Player2_FisherCat2")).anchoredPosition.x, Is.GreaterThan(0));
+            // First-person view: the local arms sit left of the rival, who stands centred facing the camera.
+            Assert.That(((RectTransform)stage.Find("Cat2Holder/Player2_FisherCat2")).anchoredPosition.x,
+                Is.GreaterThanOrEqualTo(((RectTransform)stage.Find("Cat1Holder/Player1_FisherCat1")).anchoredPosition.x));
             var presentation = canvas.GetComponent<SlapBattlePresentation>();
             typeof(SlapBattlePresentation).GetMethod("LayoutActions",
                 BindingFlags.Instance | BindingFlags.NonPublic).Invoke(presentation, new object[] { 200f });

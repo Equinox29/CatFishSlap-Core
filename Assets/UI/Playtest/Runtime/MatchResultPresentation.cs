@@ -102,7 +102,7 @@ namespace CatFishSlap.Phase5
             for (var i = 0; i < bubbles.Length; i++)
             {
                 var bubble = Image("ResultBubble" + i, root, bubbleSprite,
-                    new Color(0.43f, 0.92f, 1f, 0.30f + i % 3 * 0.08f));
+                    new Color(0.62f, 0.80f, 0.86f, 0.12f + i % 3 * 0.04f));
                 bubbles[i] = bubble.rectTransform;
                 bubbles[i].sizeDelta = Vector2.one * (20 + i % 4 * 13);
             }
@@ -112,13 +112,13 @@ namespace CatFishSlap.Phase5
             panelImage = panel.GetComponent<Image>();
             DockUiStyle.Panel(panelImage);
             var border = panel.gameObject.AddComponent<Outline>();
-            border.effectColor = new Color(0.18f, 0.82f, 0.91f, 0.64f);
+            border.effectColor = new Color(0.80f, 0.58f, 0.22f, 0.85f);
             border.effectDistance = new Vector2(3, -3);
             title = Label("ResultTitle", panel, 64, TextAlignmentOptions.Center);
             winnerText = Label("WinnerStatement", panel, 24, TextAlignmentOptions.Center);
             catStage = Rect("ResultCatStage", panel);
             scorePanel = Image("ScorePanel", panel, RoundedSprite(),
-                new Color(0.025f, 0.12f, 0.22f, 0.88f)).rectTransform;
+                new Color(0.11f, 0.07f, 0.04f, 0.82f)).rectTransform;
             scorePanel.GetComponent<Image>().type = UnityEngine.UI.Image.Type.Sliced;
             var scoreHeading = Label("ScoreHeading", scorePanel, 26, TextAlignmentOptions.Center);
             scoreHeading.text = "FINAL SCORE";
@@ -133,7 +133,7 @@ namespace CatFishSlap.Phase5
             SetBox((RectTransform)opponentScore.transform, 125, -29, 65, 42);
             var bestOfThree = Label("BestOfThree", scorePanel, 17, TextAlignmentOptions.Center);
             bestOfThree.text = "BEST OF 3 ROUNDS";
-            bestOfThree.color = new Color(0.63f, 0.86f, 0.94f);
+            bestOfThree.color = new Color(0.86f, 0.76f, 0.58f);
             SetBox((RectTransform)bestOfThree.transform, 0, -96, 320, 30);
 
             actions = Rect("ResultActions", panel);
@@ -144,7 +144,7 @@ namespace CatFishSlap.Phase5
             playAgain.onClick.AddListener(() => sfx?.Play(SfxCue.Confirm, 0.58f));
             mainMenu.onClick.AddListener(() => sfx?.Play(SfxCue.Back, 0.58f));
             waitText = Label("WaitingStatus", panel, 17, TextAlignmentOptions.Center);
-            waitText.color = new Color(0.79f, 0.96f, 1f);
+            waitText.color = new Color(0.96f, 0.90f, 0.76f);
             root.gameObject.SetActive(false);
             Layout();
         }
@@ -201,7 +201,7 @@ namespace CatFishSlap.Phase5
             root.gameObject.SetActive(true);
             root.SetAsLastSibling();
             fade.alpha = 0;
-            var accent = result.IsVictory ? new Color(0.43f, 0.96f, 1f) :
+            var accent = result.IsVictory ? new Color(1f, 0.82f, 0.42f) :
                 new Color(1f, 0.66f, 0.48f);
             title.text = result.IsVictory ? "VICTORY!" : "DEFEAT";
             title.color = accent;
