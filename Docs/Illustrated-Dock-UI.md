@@ -61,3 +61,16 @@ The test-only result driver is excluded from the regular build. Original supplie
 - Audio checks establish data/playback integration, not subjective listening quality or physical speaker output. No claim is made that every frame of every possible gameplay sequence was observed.
 - Final rebuilt visual probe also succeeded (`Logs/Builds/ui-completion-probe.log`). Actual 1920 x 1080 Slap defender selection screen inspected: instruction text clears the lower banner trim, hearts/portraits, timer, three arrow-choice tiles and lock/return controls remain visible. Test window closed afterward. Log: `C:/Projects/CatFishSlap/Logs/Playtests/ui-completion-visual.log`.
 - Final pass changed only Slap banner text placement, the audio regression test and this report. Prior real two-process PvP matching-result evidence remains in `Logs/Playtests/Illustrated-PvP-Final`; networking was not changed by this completion pass.
+
+## R4 sprites (2026-12-04)
+Card face, card backs, fish card frame, portrait frame, pile shadow, heart and trophy/fish icons, pond water and rock/paper/scissors paws in Assets/Art/UI/R4 were generated with ImageGen (Codex) for this project from the Art Bible style anchor and reviewed by eye; fish_card_back.png is a colour-shifted copy of rps_card_back.png. Candidates and prompts: Docs/Reference/Redesign-v1/sprites/README.md.
+
+
+
+R5 (2026-12-04): gameplay background repainted by Codex (varied screws, muted banks in InGame_BG_R4.png; calm non-tiled water in InGame_BG_R5.png). Originals kept; library backups in Backups/.
+
+R6 (2026-12-04): dealer cat repainted by Codex (three-quarter view, idle and deal poses); gauge rims and settings gear tinted brass.
+
+R6 (2026-12-04): Slap round background repainted by Codex to the board palette (Slap_Round_BG_R6.png); original kept.
+
+R6 (2026-12-04): Slap cats repainted by Codex to match the dealer (orange and grey tabby siblings); Return to Menu restyled as wood.
