@@ -48,6 +48,62 @@ namespace CatFishSlap.Phase5.Editor
             Debug.Log("[CFS-SLAP-ART] Imported both final backgrounds and the latest Fisher Cat cutouts; rebuilt two prefabs.");
         }
 
+        // Rebuilds both Fisher Cat prefabs from the repainted parts in Characters/CatN/Prepared_R6.
+        // Same rig, same sizes and pivots; only the sprites change. The old prefabs are copied to
+        // Assets/Art/SlapRound/Prefabs/Backup first, so undo is a copy back.
+        // Headless: -executeMethod CatFishSlap.Phase5.Editor.SlapArtInstaller.InstallPaintedCats
+        [MenuItem("CatFishSlap/Playtest/Install R6 Painted Fisher Cats")]
+        public static void InstallPaintedCats()
+        {
+            var art = AssetDatabase.LoadAssetAtPath<GameVisualLibrary>("Assets/Art/GameVisualLibrary.asset");
+            if (art == null) throw new InvalidOperationException("GameVisualLibrary.asset missing");
+            var backup = Root + "Prefabs/Backup";
+            if (!AssetDatabase.IsValidFolder(backup)) AssetDatabase.CreateFolder(Root + "Prefabs", "Backup");
+            for (var cat = 1; cat <= 2; cat++)
+            {
+                var src = Root + "Prefabs/FisherCat" + cat + ".prefab";
+                var dst = backup + "/FisherCat" + cat + "_before_R6.prefab";
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(dst) == null) AssetDatabase.CopyAsset(src, dst);
+            }
+            var weapons = art.slapRound.fishWeapons;
+            var shield = art.slapRound.shield;
+            for (var cat = 1; cat <= 2; cat++)
+            {
+                var folder = Root + "Characters/Cat" + cat + "/Prepared_R6/";
+                var body = Import(folder + "Body.png");
+                var head = Import(folder + "Head.png");
+                var tail = Import(folder + "Tail.png");
+                var left = Import(folder + "LeftArm.png");
+                var right = Import(folder + "RightArm.png");
+                var leftLeg = cat == 1 ? Import(folder + "LeftLeg.png") : null;
+                var rightLeg = cat == 1 ? Import(folder + "RightLeg.png") : null;
+                var prefab = Build(cat, body, head, tail, left, right, leftLeg, rightLeg, weapons[cat - 1], shield);
+                if (cat == 1) art.slapRound.fisherCat1 = prefab;
+                else art.slapRound.fisherCat2 = prefab;
+            }
+            EditorUtility.SetDirty(art);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CFS-R6] Painted Fisher Cat prefabs rebuilt.");
+        }
+
+        // Repainted fish weapons and shield (Equipment/*_R6.png). Originals stay; the library points at the new files
+        // and the cat prefabs are rebuilt so they carry them.
+        // Headless: -executeMethod CatFishSlap.Phase5.Editor.SlapArtInstaller.InstallPaintedEquipment
+        [MenuItem("CatFishSlap/Playtest/Install R6 Painted Equipment")]
+        public static void InstallPaintedEquipment()
+        {
+            var art = AssetDatabase.LoadAssetAtPath<GameVisualLibrary>("Assets/Art/GameVisualLibrary.asset");
+            if (art == null) throw new InvalidOperationException("GameVisualLibrary.asset missing");
+            var weapons = new Sprite[4];
+            for (var i = 0; i < 4; i++) weapons[i] = Import(Root + "Equipment/Fish_Weapon_" + (i + 1) + "_R6.png");
+            art.slapRound.fishWeapons = weapons;
+            art.slapRound.shield = Import(Root + "Equipment/Shield_R6.png");
+            EditorUtility.SetDirty(art);
+            AssetDatabase.SaveAssets();
+            InstallPaintedCats();
+            Debug.Log("[CFS-R6] Painted equipment assigned.");
+        }
+
         private static Sprite Import(string path)
         {
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;

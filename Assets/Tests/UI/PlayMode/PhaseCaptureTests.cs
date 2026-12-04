@@ -1,0 +1,125 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using CatFishSlap.Phase1;
+using CatFishSlap.Phase2;
+using CatFishSlap.Phase3;
+using NUnit.Framework;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace CatFishSlap.Phase5.Tests
+{
+    // Dev tool, not a regression test: plays one bot match and saves a screenshot of each phase state.
+    // Run only on request: -testFilter CatFishSlap.Phase5.Tests.PhaseCaptureTests (Explicit tests are skipped otherwise).
+    public sealed class PhaseCaptureTests
+    {
+        [UnitySetUp]
+        public IEnumerator LoadPlayableScene()
+        {
+            yield return SceneManager.LoadSceneAsync("MultiplayerGame", LoadSceneMode.Single);
+            yield return null;
+        }
+
+        [UnityTearDown]
+        public IEnumerator StopNetworking()
+        {
+            foreach (var manager in Object.FindObjectsByType<NetworkManager>(FindObjectsSortMode.None))
+            {
+                if (manager.IsListening) manager.Shutdown();
+                Object.Destroy(manager.gameObject);
+            }
+            yield return null;
+        }
+
+        [UnityTest, Explicit("Dev capture tool")]
+        public IEnumerator CaptureEveryPhaseOfABotMatch()
+        {
+            var width = int.Parse(System.Environment.GetEnvironmentVariable("CFS_CAPTURE_W") ?? "1280");
+            var height = int.Parse(System.Environment.GetEnvironmentVariable("CFS_CAPTURE_H") ?? "720");
+            var dir = System.Environment.GetEnvironmentVariable("CFS_CAPTURE_DIR") ??
+                "C:/Projects/CatFishSlap/Logs/Captures/default";
+            Directory.CreateDirectory(dir);
+            Screen.SetResolution(width, height, false);
+            yield return null;
+            yield return null;
+
+            var canvas = Object.FindFirstObjectByType<Canvas>();
+            var menu = canvas.transform.Find("MainMenu");
+            Click(menu.Find("MenuShell/MenuContent/HomePanel/PlayVsBotButton").GetComponent<Button>());
+            Click(menu.Find("MenuShell/MenuContent/BotPanel/StartBotMatchButton").GetComponent<Button>());
+            var game = Object.FindFirstObjectByType<MatchFlowController>();
+            for (var frame = 0; frame < 180 && !game.IsSpawned; frame++) yield return null;
+            Assert.That(game.IsSpawned, Is.True);
+
+            var captured = new HashSet<string>();
+            var lastRpsContinue = -1;
+            var deadline = Time.realtimeSinceStartup + 170f;
+            var order = 0;
+            for (var frame = 0; frame < 100000 && Time.realtimeSinceStartup < deadline &&
+                game.Phase != RpsPhase.MatchComplete && order < 14; frame++)
+            {
+                var key = game.Phase.ToString();
+                if (game.Phase == RpsPhase.FishPick) key += game.PondPicker == 1 ? "_you" : "_rival";
+                if (game.Phase == RpsPhase.BuffDecision) key += game.Result.Winner == 1 ? "_you" : "_rival";
+                if (game.Phase == RpsPhase.RPSSelection && game.HostLocked) key += "_locked";
+                if (game.Phase == RpsPhase.RPSSelection && !game.HostLocked && game.LocalHand.Length == 3 &&
+                    game.MatchPublic.Round == 1 && captured.Contains("RPSSelection")) key += "_again";
+                if (!captured.Contains(key) && game.MatchPublic.Round <= 2)
+                {
+                    // Give the board a moment to animate in, then shoot.
+                    yield return new WaitForSecondsRealtime(game.Phase == RpsPhase.RPSResult ? 0.9f : 0.7f);
+                    yield return new WaitForEndOfFrame();
+                    var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(dir, (++order).ToString("00") + "-" + key + "-" +
+                        tex.width + "x" + tex.height + ".png"), tex.EncodeToPNG());
+                    Object.Destroy(tex);
+                    captured.Add(key);
+                }
+                switch (game.Phase)
+                {
+                    case RpsPhase.RPSSelection when !game.HostLocked && game.LocalHand.Length == 3 &&
+                        captured.Contains("RPSSelection"):
+                        game.SubmitCard(game.LocalHand[frame % 3].Id, game.TurnId);
+                        break;
+                    case RpsPhase.RPSResult when lastRpsContinue != game.TurnId && game.Result.Resolved:
+                        lastRpsContinue = game.TurnId;
+                        game.Continue(lastRpsContinue);
+                        break;
+                    case RpsPhase.BuffDecision when game.Result.Winner == 1 && captured.Contains("BuffDecision_you"):
+                        game.ChooseBuff(BuffChoice.Boost, game.TurnId);
+                        break;
+                    case RpsPhase.FishPick when game.PondPicker == 1 && captured.Contains("FishPick_you"):
+                        for (var slot = 0; slot < game.PondSlots; slot++)
+                            if ((game.PondAvailableMask & (1 << slot)) != 0) { game.PickFish(slot, game.TurnId); break; }
+                        break;
+                    case RpsPhase.FishResolution when game.FishPublic.PendingPufferOwner == 1:
+                        game.ChoosePufferRecipient(2, game.TurnId);
+                        break;
+                    case RpsPhase.SlapPatternSelection when !game.MatchPublic.Player1Locked:
+                        game.SubmitSlap(game.MatchPublic.SlapId, 0, 1, 0);
+                        break;
+                    case RpsPhase.SlapResult:
+                        game.ContinueSlap(game.MatchPublic.SlapId);
+                        break;
+                    case RpsPhase.RoundComplete when game.MatchPublic.MatchWinner == 0:
+                        game.ContinueRound(game.MatchPublic.Round);
+                        break;
+                }
+                yield return new WaitForSecondsRealtime(0.01f);
+            }
+            Debug.Log("CAPTURED: " + string.Join(",", captured));
+            Assert.That(captured.Count, Is.GreaterThan(3));
+        }
+
+        private static void Click(Button button)
+        {
+            var data = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            ExecuteEvents.Execute<IPointerClickHandler>(button.gameObject, data, ExecuteEvents.pointerClickHandler);
+        }
+    }
+}

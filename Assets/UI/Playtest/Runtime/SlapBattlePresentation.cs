@@ -18,6 +18,14 @@ namespace CatFishSlap.Phase5
         private Image topPanel, infoPanel, choicePanel, hpPanel1, hpPanel2, resultPanel, feedbackPanel;
         private Vector2 lastDockSize;
         private FisherCatAnimator cat1, cat2;
+        // First-person view: the local cat is reduced to arms and weapon on the left,
+        // while the rival stands in full view on the right.
+        private RectTransform holder1, holder2;
+        private FisherCatAnimator localCat, rivalCat;
+        private int povFor;
+        private ScreenEffects hurtEffects;
+        private bool roundBanner;
+        private Image rivalPortrait;
         private Text hp1, hp2, timer, roles, strike, feedback;
         private DockHealthRow hearts1, hearts2;
         private Image burst, slash;
@@ -84,18 +92,26 @@ namespace CatFishSlap.Phase5
             stage.SetParent(overlay, false);
             Stretch(stage);
             stage.SetSiblingIndex(1);
-            cat1 = Instantiate(art.slapRound.fisherCat1, stage).GetComponent<FisherCatAnimator>();
-            cat2 = Instantiate(art.slapRound.fisherCat2, stage).GetComponent<FisherCatAnimator>();
+            holder1 = Holder("Cat1Holder");
+            holder2 = Holder("Cat2Holder");
+            cat1 = Instantiate(art.slapRound.fisherCat1, holder1).GetComponent<FisherCatAnimator>();
+            cat2 = Instantiate(art.slapRound.fisherCat2, holder2).GetComponent<FisherCatAnimator>();
+            localCat = cat1;
+            rivalCat = cat2;
             cat1.name = "Player1_FisherCat1";
             cat2.name = "Player2_FisherCat2";
-            LayoutDock();
-            cat1.SetFacing(false);
-            cat2.SetFacing(true);
+            ApplyPov(1);
             if (art.slapRound.fishWeapons != null && art.slapRound.fishWeapons.Length >= 2)
             {
                 cat1.SetWeapon(art.slapRound.fishWeapons[0]);
                 cat2.SetWeapon(art.slapRound.fishWeapons[1]);
             }
+            var hurtRoot = new GameObject("SlapScreenEffects", typeof(RectTransform));
+            hurtRoot.transform.SetParent(overlay, false);
+            Stretch((RectTransform)hurtRoot.transform);
+            hurtRoot.transform.SetSiblingIndex(2);
+            hurtEffects = hurtRoot.AddComponent<ScreenEffects>();
+            hurtEffects.Initialize(stage, null);
             content = overlay.Find("MatchContent") as RectTransform;
             var layout = content.GetComponent<VerticalLayoutGroup>();
             if (layout != null) layout.enabled = false;
@@ -116,8 +132,7 @@ namespace CatFishSlap.Phase5
                 if (rowLayout != null) rowLayout.enabled = false;
                 var tileImage = tile.gameObject.AddComponent<Image>();
                 tileImage.sprite = DockUiStyle.TileSprite;
-                tileImage.type = Image.Type.Sliced;
-                tileImage.pixelsPerUnitMultiplier = 18f;
+                DockUiStyle.Slice(tileImage, DockUiStyle.TileSprite, 12f);
                 var left = tile.Find("Left") as RectTransform;
                 var right = tile.Find("Right") as RectTransform;
                 left.GetComponentInChildren<Text>().text = "←";
@@ -167,13 +182,21 @@ namespace CatFishSlap.Phase5
             {
                 DockUiStyle.Button(button, button.name == "ReturnToMenu" ?
                     new Color(0.74f, 0.36f, 0.30f) : new Color(0.15f, 0.72f, 0.70f));
+                if (button.name == "ReturnToMenu")
+                {
+                    // Quiet wood plank like "Leave match" on the board, instead of a bright red slab.
+                    var plank = button.GetComponent<Image>();
+                    if (plank != null && DockUiStyle.ButtonSprite != null)
+                    { plank.sprite = DockUiStyle.ButtonSprite; plank.color = new Color(1f, 1f, 1f, 0.85f); }
+                }
                 var label = button.GetComponentInChildren<Text>(true);
                 if (label != null) { label.fontStyle = FontStyle.Bold; label.fontSize = 16;
                     DockUiStyle.Typography(label); }
             }
+            HideContinue(actions.Find("Continue") as RectTransform);
             LayoutActions(200);
             resultPanel = ShapeAt(content, "SlapResultPanel", Color.white, 0, 180, 440, 146);
-            DockUiStyle.Panel(resultPanel);
+            DockUiStyle.Notice(resultPanel);
             resultPanel.transform.SetSiblingIndex(content.Find("SlapResult").GetSiblingIndex());
             var result = content.Find("SlapResult").GetComponent<Text>();
             result.fontSize = 18;
@@ -187,8 +210,8 @@ namespace CatFishSlap.Phase5
             hp2 = Label(content, "Player2HP", 300, 180, 200, 34, 18);
             hearts1 = DockHealthRow.Create(hpPanel1.transform, new Vector2(85, 5));
             hearts2 = DockHealthRow.Create(hpPanel2.transform, new Vector2(85, 5));
-            AddPortrait(hpPanel1, art.slapRound.fisherCat1);
-            AddPortrait(hpPanel2, art.slapRound.fisherCat2);
+            rivalPortrait = AddPortrait(hpPanel2);
+            rivalPortrait.sprite = HeadOf(rivalCat);
             infoPanel = ShapeAt(content, "SlapInfoPanel", Color.white, 0, 175, 365, 150);
             DockUiStyle.Panel(infoPanel);
             infoPanel.transform.SetSiblingIndex(content.Find("PatternPreview").GetSiblingIndex());
@@ -212,7 +235,7 @@ namespace CatFishSlap.Phase5
             pvfx = pvfxRoot.AddComponent<PvfxEffectPlayer>();
             pvfx.Initialize();
             feedbackPanel = ShapeAt(content, "StrikeFeedbackPanel", Color.white, 0, 0, 280, 62);
-            DockUiStyle.Panel(feedbackPanel);
+            DockUiStyle.Notice(feedbackPanel);
             feedback = Label(content, "StrikeFeedback", 0, 0, 280, 62, 42);
             feedback.text = string.Empty;
             var headingText = content.Find("Heading").GetComponent<Text>();
@@ -234,6 +257,8 @@ namespace CatFishSlap.Phase5
             if (resultSuppressed) return;
             if (match == null || !match.IsSpawned || NetworkManager.Singleton == null ||
                 !NetworkManager.Singleton.IsConnectedClient || cat1 == null) return;
+            var localPlayer = NetworkManager.Singleton.IsHost ? 1 : 2;
+            if (povFor != localPlayer) ApplyPov(localPlayer);
             if (overlay.rect.size != lastDockSize) LayoutDock();
             if (slash != null && slashUntil > 0)
             {
@@ -259,7 +284,6 @@ namespace CatFishSlap.Phase5
                 content.Find("SlapResult").GetComponent<Text>().text =
                     result.Damage == 0 ? "PERFECT BLOCK" : result.Damage + (result.Damage == 1 ? " HIT" : " HITS");
             }
-            feedbackPanel.enabled = !string.IsNullOrEmpty(feedback.text);
             var phase = match.Phase;
             LayoutActions(phase == RpsPhase.SlapPatternSelection ? 200 : 430);
             if (phase != RpsPhase.SlapPending && phase != RpsPhase.SlapPatternSelection &&
@@ -275,9 +299,11 @@ namespace CatFishSlap.Phase5
             var terminal = phase == RpsPhase.RoundComplete || phase == RpsPhase.MatchComplete;
             var slapKnockout = terminal && state.Slap.Resolved && state.Slap.DefenderHp == 0;
             var local = NetworkManager.Singleton.IsHost ? 1 : 2;
-            hearts1.SetHealth(fish.Player1Hp); hearts2.SetHealth(fish.Player2Hp);
-            hp1.text = (local == 1 ? "YOU" : "RIVAL");
-            hp2.text = (local == 2 ? "YOU" : "RIVAL");
+            // The left panel is always you, the right panel the rival.
+            hearts1.SetHealth(local == 1 ? fish.Player1Hp : fish.Player2Hp);
+            hearts2.SetHealth(local == 1 ? fish.Player2Hp : fish.Player1Hp);
+            hp1.text = "YOU";
+            hp2.text = "RIVAL";
             roles.text = terminal && !slapKnockout ? string.Empty :
                 (state.Attacker == local ? "CHOOSE YOUR ATTACK" : "CHOOSE YOUR DEFENCE");
             timer.text = phase == RpsPhase.SlapPatternSelection ?
@@ -309,11 +335,17 @@ namespace CatFishSlap.Phase5
             // nextPoseAt is reused for that pose, so it cannot gate the already-started KO.
             var showKnockout = knockout && strikes.Count == 0 &&
                 (Time.unscaledTime >= nextPoseAt || knockoutStarted >= 0);
-            if (Time.unscaledTime > feedbackUntil && strikes.Count == 0 && !showKnockout)
+            // A pending knockout keeps the last strike text on screen until KO! takes over. Clearing it
+            // in between made the notice vanish for a moment and then pop back in.
+            var roundEnded = (phase == RpsPhase.RoundComplete || phase == RpsPhase.MatchComplete) &&
+                state.RoundWinner != 0;
+            if (Time.unscaledTime > feedbackUntil && strikes.Count == 0 && !showKnockout && !knockout &&
+                !roundBanner)
             {
                 feedback.text = string.Empty;
                 burst.color = new Color(1, 0.85f, 0.23f, 0);
             }
+            if (!roundEnded) roundBanner = false;
             if (showKnockout)
             {
                 if (knockoutStarted < 0) knockoutStarted = Time.unscaledTime;
@@ -322,6 +354,16 @@ namespace CatFishSlap.Phase5
                 var flash = 0.22f * (1 - Mathf.Clamp01((Time.unscaledTime - knockoutStarted) / 0.7f));
                 burst.color = new Color(1, 0.7f, 0.2f, flash);
             }
+            if (roundEnded && strikes.Count == 0 && phase == RpsPhase.RoundComplete &&
+                state.MatchWinner == 0 && (!knockout || (knockoutStarted >= 0 &&
+                Time.unscaledTime >= knockoutStarted + 1.7f)))
+            {
+                // Say plainly who won the round once KO! has had its moment.
+                roundBanner = true;
+                var won = state.RoundWinner == local;
+                feedback.text = won ? "ROUND WON!" : "ROUND LOST";
+                feedback.color = won ? new Color(0.55f, 1f, 0.82f) : new Color(1f, 0.55f, 0.46f);
+            }
             if ((phase == RpsPhase.RoundComplete || phase == RpsPhase.MatchComplete) &&
                 state.RoundWinner != 0 && strikes.Count == 0 && Time.unscaledTime >= nextPoseAt)
             {
@@ -329,6 +371,12 @@ namespace CatFishSlap.Phase5
                 (state.RoundWinner == 1 ? cat2 : cat1).Defeat();
                 nextPoseAt = Time.unscaledTime + 2f;
             }
+            LateRefreshFeedback();
+        }
+
+        private void LateRefreshFeedback()
+        {
+            if (feedbackPanel != null) feedbackPanel.enabled = !string.IsNullOrEmpty(feedback.text);
         }
 
         private void ShowStrike(MatchPublicState state, int index)
@@ -341,7 +389,7 @@ namespace CatFishSlap.Phase5
             attacker.Attack(attack);
             if (hit) defender.Hit(); else defender.Block(defense);
             sfx?.Play(SfxCue.Paper, 0.28f);
-            StartCoroutine(StrikeEffects(hit, defender == cat1));
+            StartCoroutine(StrikeEffects(hit, defender == localCat));
             feedback.text = hit ? "HIT!" : "BLOCK!";
             feedback.color = hit ? new Color(1, 0.74f, 0.29f) : new Color(0.55f, 1, 0.95f);
             burst.color = hit ? new Color(1, 0.76f, 0.19f, 0.35f) :
@@ -380,11 +428,14 @@ namespace CatFishSlap.Phase5
             if (hit)
             {
                 sfx?.Play(SfxCue.Hit, 0.88f);
+                // Being hit is felt on the whole screen, since your own cat is not in view.
+                if (defenderOnLeft) hurtEffects?.Pulse(new Color(1f, 0.22f, 0.20f), 0.8f, 11f);
                 strikeBurst.Trigger(new Color(1f, 0.74f, 0.24f), new Vector2(0, 36), 135);
             }
             else
             {
                 sfx?.Play(SfxCue.Block, 0.7f);
+                if (defenderOnLeft) hurtEffects?.Pulse(new Color(0.45f, 0.88f, 1f), 0.35f, 3f);
                 sfx?.Play(SfxCue.Shatter, 0.56f);
                 strikeBurst.Trigger(new Color(0.62f, 0.93f, 1f), new Vector2(0, 36), 118);
             }
@@ -408,13 +459,66 @@ namespace CatFishSlap.Phase5
                 backgroundRect.sizeDelta = new Vector2(width, width / aspect);
             }
             else Stretch(backgroundRect);
-            if (cat1 == null || cat2 == null) return;
-            var x = Mathf.Min(330, lastDockSize.x * 0.32f);
-            // Root feet are approximately 145 UI units below these ground anchors.
-            // On the 1920x1080 dock artwork they contact the foreground planks near y=765.
-            cat1.SetGroundAnchor(new Vector2(-x, -35));
-            cat2.SetGroundAnchor(new Vector2(x, -35));
+            if (cat1 == null || cat2 == null || localCat == null) return;
+            PlaceCats();
             LayoutHud();
+        }
+
+        private RectTransform Holder(string name)
+        {
+            var node = new GameObject(name, typeof(RectTransform));
+            node.transform.SetParent(stage, false);
+            var rect = (RectTransform)node.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = Vector2.zero;
+            return rect;
+        }
+
+        private static void HideContinue(RectTransform button)
+        {
+            if (button == null) return;
+            var group = button.GetComponent<CanvasGroup>();
+            if (group == null) group = button.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = 0;
+            group.blocksRaycasts = false;
+            group.interactable = false;
+        }
+
+        // The local cat is drawn as first-person arms on the left, always facing right; the rival
+        // is shown whole on the right facing left. Which prefab is which depends on the seat.
+        private void ApplyPov(int local)
+        {
+            povFor = local;
+            localCat = local == 1 ? cat1 : cat2;
+            rivalCat = local == 1 ? cat2 : cat1;
+            var localHolder = local == 1 ? holder1 : holder2;
+            var rivalHolder = local == 1 ? holder2 : holder1;
+            rivalHolder.SetSiblingIndex(0);
+            localHolder.SetSiblingIndex(1);
+            localCat.SetFirstPerson(true);
+            rivalCat.SetFirstPerson(false);
+            localCat.SetFacing(false);
+            rivalCat.SetFacing(true);
+            if (rivalPortrait != null) rivalPortrait.sprite = HeadOf(rivalCat);
+            if (overlay != null) PlaceCats();
+        }
+
+        private void PlaceCats()
+        {
+            var localHolder = localCat == cat1 ? holder1 : holder2;
+            var rivalHolder = localCat == cat1 ? holder2 : holder1;
+            var width = lastDockSize.x > 0 ? lastDockSize.x : overlay.rect.width;
+            var height = lastDockSize.y > 0 ? lastDockSize.y : overlay.rect.height;
+            var unit = Mathf.Clamp(height / 1080f, 0.6f, 1.3f);
+            // Arms are enlarged because they are close to the camera.
+            localHolder.localScale = Vector3.one * (1.45f * unit);
+            rivalHolder.localScale = Vector3.one * (1.2f * unit);
+            var total = FisherCatAnimator.DisplayScale * 1.45f * unit;
+            // Paws hang about 108 rig units below the cat centre; keep them in the lower third.
+            var localAnchor = new Vector2(-Mathf.Min(360f, width * 0.30f), -height * 0.20f + 108f * total) / (1.45f * unit);
+            localCat.SetGroundAnchor(localAnchor);
+            var rivalAnchor = new Vector2(Mathf.Min(300f, width * 0.27f), -20f) / (1.2f * unit);
+            rivalCat.SetGroundAnchor(rivalAnchor);
         }
 
         private void LayoutHud()
@@ -485,23 +589,31 @@ namespace CatFishSlap.Phase5
             Place(actions.Find("ReturnToMenu") as RectTransform, lastX, 0, buttonWidth, 48);
         }
 
-        private static void AddPortrait(Image panel, GameObject prefab)
+        // Rival portrait only: the local player is never shown (first-person view).
+        private static Image AddPortrait(Image panel)
         {
-            var frame = Shape(panel.rectTransform, "PortraitFrame", Color.white);
-            frame.sprite = DockUiStyle.PortraitSprite;
+            var frame = Shape(panel.rectTransform, "PortraitFrame", Color.clear);
             frame.rectTransform.anchorMin = frame.rectTransform.anchorMax = new Vector2(0,0.5f);
             frame.rectTransform.sizeDelta = new Vector2(48,48);
             frame.rectTransform.anchoredPosition = new Vector2(28,0);
-            foreach (var part in prefab.GetComponentsInChildren<Image>(true))
-                if (part.name == "HeadPivot")
-                {
-                    var head = Shape(frame.rectTransform, "Portrait", Color.white);
-                    head.sprite = part.sprite; head.preserveAspect = true;
-                    head.rectTransform.anchorMin = new Vector2(0.18f,0.18f);
-                    head.rectTransform.anchorMax = new Vector2(0.82f,0.82f);
-                    head.rectTransform.offsetMin = head.rectTransform.offsetMax = Vector2.zero;
-                    break;
-                }
+            var head = Shape(frame.rectTransform, "Portrait", Color.white);
+            head.preserveAspect = true;
+            head.rectTransform.anchorMin = new Vector2(0.14f,0.14f);
+            head.rectTransform.anchorMax = new Vector2(0.86f,0.86f);
+            head.rectTransform.offsetMin = head.rectTransform.offsetMax = Vector2.zero;
+            var ring = Shape(frame.rectTransform, "PortraitRing", Color.white);
+            ring.sprite = DockUiStyle.PortraitSprite;
+            ring.rectTransform.anchorMin = Vector2.zero;
+            ring.rectTransform.anchorMax = Vector2.one;
+            ring.rectTransform.offsetMin = ring.rectTransform.offsetMax = Vector2.zero;
+            return head;
+        }
+
+        private static Sprite HeadOf(FisherCatAnimator cat)
+        {
+            foreach (var part in cat.GetComponentsInChildren<Image>(true))
+                if (part.name == "HeadPivot") return part.sprite;
+            return null;
         }
 
         private static Image Shape(RectTransform parent, string name, Color color)

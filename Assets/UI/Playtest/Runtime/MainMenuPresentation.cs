@@ -57,8 +57,7 @@ namespace CatFishSlap.Phase5
             background = Image("UnderwaterBackground", menu, BackgroundSprite, Color.white).rectTransform;
             background.SetAsFirstSibling();
             shell = Image("MenuShell", menu, DockUiStyle.MenuSprite, Color.white).rectTransform;
-            shell.GetComponent<UnityEngine.UI.Image>().type = UnityEngine.UI.Image.Type.Sliced;
-            shell.GetComponent<UnityEngine.UI.Image>().pixelsPerUnitMultiplier = 3f;
+            DockUiStyle.Slice(shell.GetComponent<UnityEngine.UI.Image>(), DockUiStyle.MenuSprite, 22f);
             shell.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
 
             logoViewport = Rect("LogoViewport", shell);
@@ -82,11 +81,11 @@ namespace CatFishSlap.Phase5
             playButton.onClick.AddListener(() => Show(Page.Bot));
             var playLabel = playButton.GetComponentInChildren<TextMeshProUGUI>(true);
             if (playLabel != null) playLabel.fontSize = 38;
-            CreateButton(home, "MultiplayerButton", "MULTIPLAYER", 52, DeepBlue, MutedAqua)
+            CreateButton(home, "MultiplayerButton", "MULTIPLAYER", 48, DeepBlue, MutedAqua)
                 .onClick.AddListener(() => Show(Page.Multiplayer));
-            CreateButton(home, "OptionsButton", "OPTIONS", 44, DeepBlue, MutedAqua)
+            CreateButton(home, "OptionsButton", "OPTIONS", 48, DeepBlue, MutedAqua)
                 .onClick.AddListener(() => Show(Page.Options));
-            CreateButton(home, "HowToPlayButton", "HOW TO PLAY", 40, DeepBlue, MutedAqua)
+            CreateButton(home, "HowToPlayButton", "HOW TO PLAY", 48, DeepBlue, MutedAqua)
                 .onClick.AddListener(() => Show(Page.HowToPlay));
             MoveButton("ExitButton", home, 34, new Color(0.17f, 0.27f, 0.34f),
                 new Color(0.43f, 0.20f, 0.27f), "EXIT GAME");

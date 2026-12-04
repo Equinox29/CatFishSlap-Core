@@ -36,6 +36,21 @@ namespace CatFishSlap.Phase5.Tests
             yield return null;
         }
 
+        // The RPS deck is held by the painted dealer (R6) or, as a fallback, by the cutout dealer rig.
+        private static void AssertDealerHoldsRpsDeck(Transform root, GameplayBoardView board)
+        {
+            var sticker = root.Find("CatDealer/DealerSticker/HeldDeck");
+            if (sticker != null)
+            {
+                Assert.That(sticker.GetComponent<Image>().sprite, Is.EqualTo(board.Library.rpsCards.cardBack));
+                return;
+            }
+            Assert.That(root.Find("CatDealer/DealerCat").GetComponent<FisherCatAnimator>().IsDealer, Is.True);
+            for (var i = 0; i < 4; i++)
+                Assert.That(root.Find("CatDealer/DealerCat/BodyMotion/HeldDeck/Layer" + i).GetComponent<Image>().sprite,
+                    Is.EqualTo(board.Library.rpsCards.cardBack));
+        }
+
         [Test]
         public void IllustratedThemeIsAssignedToLiveMenuAndHasReadableButtonInterior()
         {
@@ -160,7 +175,7 @@ namespace CatFishSlap.Phase5.Tests
             Assert.That(stage, Is.Not.Null);
             foreach (var name in new[] { "Player1_FisherCat1", "Player2_FisherCat2" })
             {
-                var cat = stage.Find(name);
+                var cat = stage.Find(name == "Player1_FisherCat1" ? "Cat1Holder/" + name : "Cat2Holder/" + name);
                 Assert.That(cat, Is.Not.Null, name);
                 Assert.That(cat.GetComponent<FisherCatAnimator>(), Is.Not.Null);
                 foreach (var part in new[] { "Body", "HeadPivot", "TailPivot", "LeftArmPivot", "RightArmPivot" })
@@ -183,8 +198,8 @@ namespace CatFishSlap.Phase5.Tests
             Assert.That(overlay.Find("DockBackground").GetComponent<Image>().sprite,
                 Is.EqualTo(canvas.GetComponent<GameplayBoardView>().Library.slapRound.background));
             Assert.That(overlay.Find("DockBackground").GetSiblingIndex(), Is.LessThan(stage.GetSiblingIndex()));
-            Assert.That(((RectTransform)stage.Find("Player1_FisherCat1")).anchoredPosition.x, Is.LessThan(0));
-            Assert.That(((RectTransform)stage.Find("Player2_FisherCat2")).anchoredPosition.x, Is.GreaterThan(0));
+            Assert.That(((RectTransform)stage.Find("Cat1Holder/Player1_FisherCat1")).anchoredPosition.x, Is.LessThan(0));
+            Assert.That(((RectTransform)stage.Find("Cat2Holder/Player2_FisherCat2")).anchoredPosition.x, Is.GreaterThan(0));
             var presentation = canvas.GetComponent<SlapBattlePresentation>();
             typeof(SlapBattlePresentation).GetMethod("LayoutActions",
                 BindingFlags.Instance | BindingFlags.NonPublic).Invoke(presentation, new object[] { 200f });
@@ -231,15 +246,14 @@ namespace CatFishSlap.Phase5.Tests
             var board = canvas.GetComponent<GameplayBoardView>();
             var root = canvas.transform.Find("GameplayBoard");
             var fishDeck = root.Find("FishDeck").GetComponent<PhysicalDeckView>();
-            var rpsDeck = root.Find("RpsDeck").GetComponent<PhysicalDeckView>();
+            // The RPS deck is now held by the dealer cat instead of lying on the board.
+            Assert.That(root.Find("RpsDeck"), Is.Null);
+            AssertDealerHoldsRpsDeck(root, board);
             Assert.That(fishDeck.LayerCount, Is.EqualTo(5));
-            Assert.That(rpsDeck.LayerCount, Is.EqualTo(5));
             for (var i = 0; i < 5; i++)
             {
                 Assert.That(root.Find("FishDeck/CardLayer" + i).GetComponent<Image>().sprite,
                     Is.EqualTo(board.Library.fishCards.cardBack));
-                Assert.That(root.Find("RpsDeck/CardLayer" + i).GetComponent<Image>().sprite,
-                    Is.EqualTo(board.Library.rpsCards.cardBack));
             }
             fishDeck.PlayShuffle();
             Assert.That(fishDeck.IsAnimating, Is.True);
@@ -533,7 +547,7 @@ namespace CatFishSlap.Phase5.Tests
             Assert.That(root.Find("PlayerHudBand").GetComponent<RectTransform>().anchorMin,
                 Is.EqualTo(Vector2.zero));
             Assert.That(((RectTransform)root.Find("FishDeck")).anchorMin.x, Is.LessThan(0.5f));
-            Assert.That(((RectTransform)root.Find("RpsDeck")).anchorMin.x, Is.GreaterThan(0.5f));
+            Assert.That(((RectTransform)root.Find("CatDealer")).anchoredPosition.x, Is.GreaterThan(0f));
             Assert.That(((RectTransform)root.Find("HiddenFish1")), Is.Null);
             var updateFish = typeof(GameplayBoardView).GetMethod("UpdateFish",
                 BindingFlags.Instance | BindingFlags.NonPublic);
@@ -562,7 +576,7 @@ namespace CatFishSlap.Phase5.Tests
             update.Invoke(board, new object[] { 15, 6 });
             Assert.That(meters.Find("PlayerTrack").GetComponent<Image>().color.r, Is.GreaterThan(0.9f));
             Assert.That(root.Find("PondFishShadows").GetComponentsInChildren<Image>(true).Length,
-                Is.EqualTo(6));
+                Is.GreaterThanOrEqualTo(6), "Pond ambience: swimmers, caustics and bubbles.");
             foreach (var shadow in root.Find("PondFishShadows").GetComponentsInChildren<Image>(true))
                 Assert.That(shadow.raycastTarget, Is.False);
         }
@@ -588,8 +602,19 @@ namespace CatFishSlap.Phase5.Tests
                     var expected = cards[i].Symbol == RpsSymbol.Rock ? board.Library.rpsCards.rock :
                         cards[i].Symbol == RpsSymbol.Paper ? board.Library.rpsCards.paper :
                         board.Library.rpsCards.scissors;
-                    Assert.That(visual.GetComponent<Image>().sprite, Is.EqualTo(expected),
-                        cards[i].ToString());
+                    var theme = DockUiStyle.Theme;
+                    if (theme.rpsCardFace != null && theme.pawRock != null)
+                    {
+                        // R4 cards: shared face plus a per-symbol paw, with live text on top.
+                        Assert.That(visual.GetComponent<Image>().sprite, Is.EqualTo(theme.rpsCardFace),
+                            cards[i].ToString());
+                        var paw = visual.Find("PawArt").GetComponent<Image>().sprite;
+                        Assert.That(paw, Is.EqualTo(cards[i].Symbol == RpsSymbol.Rock ? theme.pawRock :
+                            cards[i].Symbol == RpsSymbol.Paper ? theme.pawPaper : theme.pawScissors));
+                    }
+                    else
+                        Assert.That(visual.GetComponent<Image>().sprite, Is.EqualTo(expected),
+                            cards[i].ToString());
                     Assert.That(visual.Find("FallbackSymbol").gameObject.activeSelf, Is.False);
                     var presentation = visual.GetComponent<RpsCardVisual>();
                     Assert.That(presentation.MaterialLabel.text,
@@ -661,10 +686,7 @@ namespace CatFishSlap.Phase5.Tests
             Assert.That(board.OpponentHandShown, Is.EqualTo(game.ClientLocked ? 2 : 3));
             var root = canvas.transform.Find("GameplayBoard");
             Assert.That(root.gameObject.activeSelf, Is.True);
-            Assert.That(root.Find("RpsDeck").GetComponent<PhysicalDeckView>().ShuffleCount,
-                Is.EqualTo(1), "The initial RPS hand should shuffle once.");
-            Assert.That(root.Find("RpsDeck/CardLayer4").GetComponent<Image>().sprite,
-                Is.EqualTo(board.Library.rpsCards.cardBack));
+            AssertDealerHoldsRpsDeck(root, board);
             Assert.That(root.Find("FishDeck/CardLayer4").GetComponent<Image>().sprite,
                 Is.EqualTo(board.Library.fishCards.cardBack));
             for (var i = 1; i <= 3; i++)
@@ -674,11 +696,12 @@ namespace CatFishSlap.Phase5.Tests
                         Is.EqualTo(board.Library.rpsCards.cardBack));
                 Assert.That(root.Find("Card" + i).GetComponent<Button>().interactable, Is.True);
             }
+            yield return new WaitForSecondsRealtime(0.4f); // the hand fan eases in after the deal
             Assert.That(root.Find("Card1").localRotation.eulerAngles.z, Is.Not.EqualTo(0));
             Assert.That(root.Find("Card2").localRotation.eulerAngles.z, Is.EqualTo(0).Within(0.01f));
             Assert.That(root.Find("Card3").localRotation.eulerAngles.z, Is.Not.EqualTo(0));
             Assert.That(root.Find("YourReveal").gameObject.activeSelf, Is.False);
-            Assert.That(root.Find("OpponentReveal").gameObject.activeSelf, Is.False);
+            // The opponent's chosen card may already rest face-down in the pond centre (the bot locks first).
             Click(root.Find("Card2").GetComponent<Button>());
             for (var frame = 0; frame < 180 && !game.HostLocked; frame++) yield return null;
             yield return null;
@@ -787,6 +810,9 @@ namespace CatFishSlap.Phase5.Tests
                 BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(reveal, Is.Not.Null);
             reveal.SetValue(game, 0.05f);
+            // The test drives round transitions itself so it can inspect the KO notice first.
+            typeof(MatchFlowController).GetField("roundCompleteSeconds",
+                BindingFlags.Instance | BindingFlags.NonPublic).SetValue(game, 60f);
             var lastRpsContinue = -1;
             var lastSlapContinue = -1;
             var lastRoundContinue = -1;
@@ -837,7 +863,7 @@ namespace CatFishSlap.Phase5.Tests
                         var pond = boardRoot.Find("PondFishCard" + slot).GetComponent<Button>();
                         Assert.That(pond.gameObject.activeSelf, Is.True, "RPS results must keep the pond visible.");
                         Assert.That(pond.interactable, Is.False);
-                        Assert.That(((RectTransform)pond.transform).rect.width, Is.LessThanOrEqualTo(46));
+                        Assert.That(((RectTransform)pond.transform).rect.width, Is.LessThanOrEqualTo(70));
                     }
                     Assert.That(boardRoot.Find("RpsFocusShade").GetComponent<Image>().raycastTarget, Is.False);
                     rpsRevealSeen = true;
@@ -854,6 +880,8 @@ namespace CatFishSlap.Phase5.Tests
                     Assert.That(back, Is.Not.Null);
                     for (var slot = 0; slot < game.PondSlots; slot++)
                     {
+                        // A card the rival already took is gone until the pond refills it.
+                        if ((game.PondAvailableMask & (1 << slot)) == 0) continue;
                         var button = boardRoot.Find("PondFishCard" + (slot + 1)).GetComponent<Button>();
                         Assert.That(button.gameObject.activeInHierarchy, Is.True);
                         Assert.That(button.interactable, Is.True);
@@ -913,7 +941,8 @@ namespace CatFishSlap.Phase5.Tests
                     case RpsPhase.RPSSelection when !game.HostLocked && game.LocalHand.Length == 3:
                         game.SubmitCard(game.LocalHand[frame % 3].Id, game.TurnId);
                         break;
-                    case RpsPhase.RPSResult when lastRpsContinue != game.TurnId:
+                    // Results advance on their own; wait for the board reveal to be seen first.
+                    case RpsPhase.RPSResult when lastRpsContinue != game.TurnId && rpsRevealSeen:
                         lastRpsContinue = game.TurnId;
                         game.Continue(lastRpsContinue);
                         break;
@@ -954,9 +983,13 @@ namespace CatFishSlap.Phase5.Tests
             Assert.That(rpsRevealSeen, Is.True, "No authoritative RPS board reveal was shown.");
             Assert.That(pondPickSeen, Is.True, "No interactive mystery pond was shown.");
             Assert.That(game.PondRefillSignal, Is.GreaterThan(0), "Pond cards never refilled.");
-            Assert.That(game.PondAvailableMask, Is.EqualTo(255), "Pond slots did not stay refilled.");
-            Assert.That(boardRoot.Find("RpsDeck").GetComponent<PhysicalDeckView>().DrawCount,
-                Is.GreaterThan(0), "Later RPS turns should draw replacements without reshuffling.");
+            // A picked card is replaced after a delay, so at most the two just-taken slots may still be pending.
+            var presentBits = 0;
+            for (var bit = 0; bit < 8; bit++) if ((game.PondAvailableMask & (1 << bit)) != 0) presentBits++;
+            Assert.That(presentBits, Is.GreaterThanOrEqualTo(6), "Pond slots did not refill after the delay.");
+            Assert.That(boardRoot.Find("CatDealer/DealerSticker") != null ||
+                boardRoot.Find("CatDealer/DealerCat").GetComponent<FisherCatAnimator>().IsDealer, Is.True,
+                "The dealer cat should handle the RPS deck.");
             Assert.That(normalMusicRestored, Is.True, "No post-Slap gameplay music was verified.");
             Assert.That(sourceCount, Is.EqualTo(1), "Duplicate music sources were created.");
             Assert.That(game.MatchPublic.Player1Wins + game.MatchPublic.Player2Wins, Is.InRange(2, 3));

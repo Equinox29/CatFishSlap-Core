@@ -22,6 +22,7 @@ namespace CatFishSlap.Phase5
         private readonly Flight[] flights = new Flight[8];
         private RectTransform root;
         public int ActiveCount { get; private set; }
+        public bool Busy => ActiveCount > 0;
 
         public void Initialize()
         {
@@ -101,9 +102,10 @@ namespace CatFishSlap.Phase5
                     var rectFish = flight.image.rectTransform;
                     var pop = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / 0.22f));
                     var settle = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.68f) / 0.32f));
-                    var center = new Vector2(0, root.rect.height * 0.06f);
+                    // Lower and smaller than before so the reveal no longer covers the phase banner and prompt.
+                    var center = new Vector2(0, 0f);
                     rectFish.anchoredPosition = Vector2.Lerp(Vector2.Lerp(flight.from, center, pop), flight.to, settle);
-                    var preview = new Vector2(145, 203);
+                    var preview = new Vector2(96, 134);
                     rectFish.sizeDelta = Vector2.Lerp(Vector2.Lerp(flight.size * 0.5f, preview, pop), flight.size, settle);
                     rectFish.localRotation = Quaternion.identity;
                     rectFish.localScale = Vector3.one;

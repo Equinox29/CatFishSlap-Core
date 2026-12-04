@@ -33,6 +33,16 @@ namespace CatFishSlap.Phase5
         private float musicVolume;
 
         private Vector2 lastCanvasSize;
+        public float MusicVolume => musicVolume;
+        public SfxDirector Sfx => sfxDirector;
+        public bool MenuVisible => menuPanel != null && menuPanel.gameObject.activeSelf;
+
+        public void SetMusicVolume(float value)
+        {
+            musicVolume = Mathf.Clamp01(value);
+            PlayerPrefs.SetFloat("CFS.MusicVolume", musicVolume);
+        }
+
         public BotDifficulty SelectedDifficulty { get; private set; } = BotDifficulty.Normal;
 
         private void Awake()
@@ -91,6 +101,10 @@ namespace CatFishSlap.Phase5
                 gameObject.AddComponent<MatchResultPresentation>().Initialize(visualLibrary,
                     FindFirstObjectByType<MatchFlowController>(), sessionController,
                     slapPresentation);
+                var flow = FindFirstObjectByType<MatchFlowController>();
+                gameObject.AddComponent<GameSettingsPanel>().Initialize(this, sfxDirector, () =>
+                    !MenuVisible && flow != null && flow.IsSpawned && NetworkManager.Singleton != null &&
+                    NetworkManager.Singleton.IsConnectedClient);
             }
             else
                 Debug.LogError("[CFS-BOARD] GameVisualLibrary is not assigned on PlaytestView.");

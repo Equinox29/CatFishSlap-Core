@@ -12,18 +12,43 @@ namespace CatFishSlap.Phase5
         public static Sprite MenuSprite => Theme != null ? Theme.menuFrame : PanelSprite;
         public static Sprite BannerSprite => Theme != null ? Theme.phaseBanner : PanelSprite;
         public static Sprite TileSprite => Theme != null ? Theme.directionTile : PanelSprite;
-        public static readonly Color Cream = new Color(1f, 0.94f, 0.77f);
-        public static void Banner(Image image) { Panel(image); image.sprite = BannerSprite; image.type = Image.Type.Simple; }
+        public static readonly Color Cream = new Color(1f, 0.97f, 0.88f);
+        public static void Banner(Image image) { Panel(image); Slice(image, BannerSprite); }
+        public static Sprite NoticeSprite => Theme != null && Theme.noticeSmall != null ? Theme.noticeSmall : PanelSprite;
+        public static Sprite ThresholdSprite => Theme != null && Theme.thresholdPanel != null ? Theme.thresholdPanel : PanelSprite;
+        public static void Notice(Image image) { Panel(image); Slice(image, NoticeSprite); }
+        public static void Threshold(Image image) { Panel(image); Slice(image, ThresholdSprite); }
+
+        // Draws a 9-slice sprite with its corner art about 14 UI units wide, whatever the source size.
+        public static float SliceScale(Sprite sprite, float targetCorner = 14f)
+        {
+            if (sprite == null) return 18f;
+            var border = Mathf.Max(sprite.border.x, sprite.border.w);
+            return border <= 0f ? 1f : Mathf.Max(1f, border / targetCorner);
+        }
+
+        public static void Slice(Image image, Sprite sprite, float targetCorner = 14f)
+        {
+            image.sprite = sprite;
+            var sliced = sprite != null && sprite.border.sqrMagnitude > 0f;
+            image.type = sliced ? Image.Type.Sliced : Image.Type.Simple;
+            if (sliced) image.pixelsPerUnitMultiplier = SliceScale(sprite, targetCorner);
+        }
         public static void Typography(Text text)
         {
             if (text == null) return;
             if (Theme != null && Theme.displayFont != null) text.font = Theme.displayFont;
             text.fontStyle = FontStyle.Normal;
             text.color = Cream;
+            // Sticker lettering: light fill, thick near-black outline and a small drop shadow.
             var shadow = text.GetComponent<Shadow>();
             if (shadow == null) shadow = text.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0.12f, 0.045f, 0.015f, 1f);
-            shadow.effectDistance = new Vector2(1.5f, -2f);
+            shadow.effectColor = new Color(0.106f, 0.071f, 0.188f, 0.9f);
+            shadow.effectDistance = new Vector2(0f, -3f);
+            var outline = text.GetComponent<Outline>();
+            if (outline == null) outline = text.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.106f, 0.071f, 0.188f, 1f);
+            outline.effectDistance = new Vector2(2f, -2f);
         }
 
         public static Sprite ButtonSprite => Theme != null && Theme.woodButton != null ? Theme.woodButton : buttonSprite ?? (buttonSprite = MakeSprite("DockButton", 0));
@@ -33,9 +58,7 @@ namespace CatFishSlap.Phase5
 
         public static void Panel(Image image)
         {
-            image.sprite = PanelSprite;
-            image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = 18f;
+            Slice(image, PanelSprite);
             image.color = Color.white;
             image.raycastTarget = false;
         }
@@ -47,8 +70,7 @@ namespace CatFishSlap.Phase5
                 button.name.Contains("Exit") || button.name.Contains("Disconnect") || button.name.Contains("ReturnToMenu")
                 ? Theme.dangerButton : button.name.Contains("Start") || button.name.Contains("Lock") || button.name.Contains("Continue") || button.name.Contains("Boost") || button.name.Contains("PlayAgain") ? Theme.actionButton : ButtonSprite;
             foreach (var label in button.GetComponentsInChildren<Text>(true)) Typography(label);
-            image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = 18f;
+            Slice(image, image.sprite);
             image.color = Color.white;
             var outline = button.GetComponent<Outline>();
             if (outline == null) outline = button.gameObject.AddComponent<Outline>();

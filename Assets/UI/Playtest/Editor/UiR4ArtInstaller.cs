@@ -1,0 +1,131 @@
+using CatFishSlap.Art;
+using UnityEditor;
+using UnityEngine;
+
+namespace CatFishSlap.Phase5.Editor
+{
+    // Imports the R4 sprites (Assets/Art/UI/R4, generated with ImageGen from the Art Bible style anchor)
+    // and assigns them through DockTheme and the visual library. Supplied artwork files are not touched.
+    // Headless: -executeMethod CatFishSlap.Phase5.Editor.UiR4ArtInstaller.Install
+    public static class UiR4ArtInstaller
+    {
+        private const string Folder = "Assets/Art/UI/R4/";
+        private const string ThemePath = "Assets/Resources/DockTheme.asset";
+        // Card backs are deliberately NOT replaced: Bryan wants the original backs (2026-12-04).
+
+        [MenuItem("CatFishSlap/Playtest/Install R4 UI Art")]
+        public static void Install()
+        {
+            foreach (var name in new[] { "rps_card_face", "rps_card_back", "fish_card_back", "fish_card_frame",
+                "portrait_frame", "pile_shadow", "icon_trophy", "icon_fish", "icon_heart_full", "icon_heart_empty",
+                "pond_water", "paw_rock", "paw_paper", "paw_scissors", "paw_halo" })
+                Configure(name);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            var theme = AssetDatabase.LoadAssetAtPath<DockTheme>(ThemePath);
+            if (theme == null) { Debug.LogError("[CFS-R4] DockTheme not found"); return; }
+            theme.portraitFrame = Load("portrait_frame");
+            theme.healthHeart = Load("icon_heart_full");
+            theme.heartEmpty = Load("icon_heart_empty");
+            theme.rpsCardFace = Load("rps_card_face");
+            theme.pawRock = Load("paw_rock");
+            theme.pawPaper = Load("paw_paper");
+            theme.pawScissors = Load("paw_scissors");
+            theme.pawHalo = Load("paw_halo");
+            theme.iconTrophy = Load("icon_trophy");
+            theme.iconFish = Load("icon_fish");
+            EditorUtility.SetDirty(theme);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CFS-R4] R4 sprites imported and assigned.");
+        }
+
+        // Painted three-quarter dealer cat (Assets/Art/UI/R4/dealer_idle.png, dealer_deal.png).
+        // Headless: -executeMethod CatFishSlap.Phase5.Editor.UiR4ArtInstaller.InstallDealer
+        [MenuItem("CatFishSlap/Playtest/Install R6 Dealer Cat")]
+        public static void InstallDealer()
+        {
+            Configure("dealer_idle");
+            Configure("dealer_deal");
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            var theme = AssetDatabase.LoadAssetAtPath<DockTheme>(ThemePath);
+            if (theme == null) { Debug.LogError("[CFS-R6] DockTheme not found"); return; }
+            theme.dealerIdle = Load("dealer_idle");
+            theme.dealerDeal = Load("dealer_deal");
+            EditorUtility.SetDirty(theme);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CFS-R6] Dealer cat assigned: " + (theme.dealerIdle != null) + " / " + (theme.dealerDeal != null));
+        }
+
+        // Repainted Slap round background (Assets/Art/SlapRound/Backgrounds/Slap_Round_BG_R6.png).
+        // The original Slap_Round_BG.png is kept; undo by restoring the library asset backup.
+        // Headless: -executeMethod CatFishSlap.Phase5.Editor.UiR4ArtInstaller.InstallSlapBackground
+        [MenuItem("CatFishSlap/Playtest/Install R6 Slap Background")]
+        public static void InstallSlapBackground()
+        {
+            const string path = "Assets/Art/SlapRound/Backgrounds/Slap_Round_BG_R6.png";
+            AssetDatabase.ImportAsset(path);
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) { Debug.LogError("[CFS-R6] Missing " + path); return; }
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 100;
+            importer.mipmapEnabled = false;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.alphaIsTransparency = true;
+            importer.maxTextureSize = 2048;
+            importer.SaveAndReimport();
+            var library = AssetDatabase.LoadAssetAtPath<GameVisualLibrary>("Assets/Art/GameVisualLibrary.asset");
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (library == null || sprite == null) { Debug.LogError("[CFS-R6] library or sprite missing"); return; }
+            library.slapRound.background = sprite;
+            EditorUtility.SetDirty(library);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CFS-R6] Slap background assigned.");
+        }
+
+        // Gameplay background with varied screws and muted banks (Assets/Art/Backgrounds/InGame_BG_R4.png).
+        // The original InGame_BG.png is kept; undo by restoring the library asset backup.
+        // Headless: -executeMethod CatFishSlap.Phase5.Editor.UiR4ArtInstaller.InstallBackground
+        [MenuItem("CatFishSlap/Playtest/Install R4 Background")]
+        public static void InstallBackground()
+        {
+            const string path = "Assets/Art/Backgrounds/InGame_BG_R5.png";
+            AssetDatabase.ImportAsset(path);
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) { Debug.LogError("[CFS-R4] Missing " + path); return; }
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 100;
+            importer.mipmapEnabled = false;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.alphaIsTransparency = false;
+            importer.maxTextureSize = 2048;
+            importer.SaveAndReimport();
+            var library = AssetDatabase.LoadAssetAtPath<GameVisualLibrary>("Assets/Art/GameVisualLibrary.asset");
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (library == null || sprite == null) { Debug.LogError("[CFS-R4] library or sprite missing"); return; }
+            library.backgrounds.gameplay = sprite;
+            EditorUtility.SetDirty(library);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CFS-R4] Gameplay background assigned.");
+        }
+        private static void Configure(string name)
+        {
+            var path = Folder + name + ".png";
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) { Debug.LogError("[CFS-R4] Missing texture " + path); return; }
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 100;
+            importer.mipmapEnabled = false;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.alphaIsTransparency = true;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.maxTextureSize = 2048;
+            importer.SaveAndReimport();
+        }
+
+        private static Sprite Load(string name) => AssetDatabase.LoadAssetAtPath<Sprite>(Folder + name + ".png");
+    }
+}

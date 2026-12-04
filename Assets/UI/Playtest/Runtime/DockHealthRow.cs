@@ -25,7 +25,17 @@ namespace CatFishSlap.Phase5
         public void SetHealth(int hp)
         {
             for(var i=0;i<hearts.Length;i++) if(hearts[i] != null)
-                hearts[i].color = i < hp ? Color.white : new Color(0.28f,0.24f,0.23f,0.7f);
+            {
+                var theme = DockUiStyle.Theme;
+                var full = i < hp;
+                // Empty hearts use their own sprite when the theme has one, otherwise a dimmed tint.
+                if (theme != null && theme.heartEmpty != null)
+                {
+                    hearts[i].sprite = full ? theme.healthHeart : theme.heartEmpty;
+                    hearts[i].color = Color.white;
+                }
+                else hearts[i].color = full ? Color.white : new Color(0.28f,0.24f,0.23f,0.7f);
+            }
         }
         public static DockHealthRow Create(Transform parent, Vector2 position)
         {

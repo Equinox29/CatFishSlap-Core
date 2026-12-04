@@ -36,7 +36,13 @@ namespace CatFishSlap.Phase5
         }
         private Applied lastApplied, blendFrom;
 
-        private enum Pose { Idle, Attack, Block, Hit, Victory, Defeat, ResultVictory, ResultDefeat }
+        // Dealer mode (the cat that shuffles and hands out the RPS cards) and first-person mode
+        // (the local player's own cat is reduced to arms and equipment, so only the rival is seen).
+        private bool dealer;
+        private RectTransform heldDeck;
+        private Image[] heldLayers;
+        private bool firstPerson;
+        private enum Pose { Idle, Attack, Block, Hit, Victory, Defeat, ResultVictory, ResultDefeat, Shuffle, Deal }
         public const float DisplayScale = 1.2f;
         public bool IsAttacker => attacker;
         public bool IsResultPose => pose == Pose.ResultVictory || pose == Pose.ResultDefeat;
@@ -92,6 +98,56 @@ namespace CatFishSlap.Phase5
         public void Attack(int dir) { direction = dir; SetRole(true); SetPose(Pose.Attack); }
         public void Block(int dir) { direction = dir; SetRole(false); SetPose(Pose.Block); }
         public void Hit() { SetRole(false); SetPose(Pose.Hit); }
+        public bool IsDealer => dealer;
+        public RectTransform HeldDeck => heldDeck;
+
+        // Turns this cat into a card dealer holding a face-down deck in both paws.
+        public void SetDealer(Sprite deckBack)
+        {
+            if (motion == null) return;
+            dealer = true;
+            SetRole(false);
+            if (heldDeck == null)
+            {
+                var node = new GameObject("HeldDeck", typeof(RectTransform));
+                node.transform.SetParent(motion, false);
+                heldDeck = (RectTransform)node.transform;
+                heldDeck.sizeDelta = new Vector2(46, 64);
+                heldLayers = new Image[4];
+                for (var i = 0; i < heldLayers.Length; i++)
+                {
+                    var layer = new GameObject("Layer" + i, typeof(RectTransform), typeof(Image));
+                    layer.transform.SetParent(heldDeck, false);
+                    var image = layer.GetComponent<Image>();
+                    image.sprite = deckBack;
+                    image.preserveAspect = true;
+                    image.raycastTarget = false;
+                    image.color = i == heldLayers.Length - 1 ? Color.white : new Color(0.74f, 0.83f, 0.88f);
+                    var rect = (RectTransform)layer.transform;
+                    rect.sizeDelta = heldDeck.sizeDelta;
+                    rect.anchoredPosition = new Vector2(-i * 1.6f, -i * 1.4f);
+                    heldLayers[i] = image;
+                }
+            }
+            heldDeck.SetAsLastSibling();
+        }
+
+        public void Shuffle() => SetPose(Pose.Shuffle);
+        public void Deal() => SetPose(Pose.Deal);
+
+        // Keep only arms, weapon and shield visible: the local player's own point of view.
+        public void SetFirstPerson(bool enabled)
+        {
+            if (motion == null) return;
+            firstPerson = enabled;
+            foreach (var part in new[] { body, head, leftLeg, rightLeg, tail })
+            {
+                if (part == null) continue;
+                foreach (var image in part.GetComponents<Image>()) image.enabled = !enabled;
+            }
+        }
+        public bool FirstPerson => firstPerson;
+
         public void Victory() => SetPose(Pose.Victory);
         public void Defeat() => SetPose(Pose.Defeat);
         public void ShowResultVictory() => SetPose(Pose.ResultVictory);
@@ -140,10 +196,16 @@ namespace CatFishSlap.Phase5
             if (leftLeg != null) leftLeg.localRotation = Quaternion.Euler(0, 0, -90);
             if (rightLeg != null) rightLeg.localRotation = Quaternion.identity;
             weapon.localRotation = Quaternion.Euler(0, 0, -90);
-            weapon.gameObject.SetActive(attacker && !IsResultPose);
-            shield.gameObject.SetActive(!attacker && !IsResultPose);
+            weapon.gameObject.SetActive(attacker && !IsResultPose && !dealer);
+            shield.gameObject.SetActive(!attacker && !IsResultPose && !dealer);
             HideFragments();
             HideSwordTrails();
+            if (dealer)
+            {
+                // Both paws cradle the deck in front of the chest.
+                leftArm.localRotation = Quaternion.Euler(0, 0, 24);
+                rightArm.localRotation = Quaternion.Euler(0, 0, -24);
+            }
             if (pose == Pose.Idle) { ApplyBlend(); SyncEquipment(); return; }
 
             var wave = Mathf.Sin(Mathf.Clamp01(t / 1.2f) * Mathf.PI);
@@ -212,6 +274,22 @@ namespace CatFishSlap.Phase5
                     rightArm.localRotation = Quaternion.Euler(0, 0, -31 - 7 * cheer);
                     if (leftLeg != null) leftLeg.localRotation = Quaternion.Euler(0, 0, -8 * cheer);
                     if (rightLeg != null) rightLeg.localRotation = Quaternion.Euler(0, 0, 8 * cheer);
+                    break;
+                case Pose.Shuffle:
+                    // Riffle: paws squeeze in and out while the whole cat rocks a little.
+                    var riffle = Mathf.Sin(t * 22f);
+                    leftArm.localRotation = Quaternion.Euler(0, 0, 24 + 9 * riffle * amp);
+                    rightArm.localRotation = Quaternion.Euler(0, 0, -24 + 9 * riffle * amp);
+                    motion.anchoredPosition += new Vector2(0, 2.5f * Mathf.Abs(riffle) * amp);
+                    head.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 7f) * 4 * amp);
+                    break;
+                case Pose.Deal:
+                    // Right paw flicks the top card forward, then settles back on the deck.
+                    var flick = Mathf.Sin(Mathf.Clamp01(t / 0.45f) * Mathf.PI);
+                    rightArm.localRotation = Quaternion.Euler(0, 0, -24 - 38 * flick * amp);
+                    leftArm.localRotation = Quaternion.Euler(0, 0, 24 + 6 * flick * amp);
+                    root.anchoredPosition = groundAnchor + new Vector2((mirror ? -1f : 1f) * 5f * flick * amp, 0);
+                    head.localRotation = Quaternion.Euler(0, 0, -5 * flick * amp);
                     break;
                 case Pose.ResultDefeat:
                     var settle = Mathf.Clamp01(t / 0.7f);
@@ -319,6 +397,13 @@ namespace CatFishSlap.Phase5
             weapon.anchoredPosition = motion.InverseTransformPoint(rightPaw);
             shield.anchoredPosition = motion.InverseTransformPoint(leftPaw);
             shield.localRotation = leftArm.localRotation;
+            if (heldDeck != null)
+            {
+                var middle = motion.InverseTransformPoint((rightPaw + leftPaw) * 0.5f);
+                heldDeck.anchoredPosition = new Vector2(middle.x, middle.y + 6f);
+                heldDeck.localRotation = Quaternion.Euler(0, 0, pose == Pose.Shuffle ?
+                    Mathf.Sin((Time.unscaledTime - poseStarted) * 22f) * 5f : 0f);
+            }
         }
 
         private void CreateSwordTrails()
