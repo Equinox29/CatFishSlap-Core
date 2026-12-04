@@ -151,6 +151,7 @@ namespace CatFishSlap.Phase5
 
         private void Update()
         {
+            if (showing) AnimatePaintedCat();
             var connected = match != null && match.IsSpawned && NetworkManager.Singleton != null &&
                 NetworkManager.Singleton.IsConnectedClient;
             if (!connected || match.Phase != RpsPhase.MatchComplete)
@@ -205,7 +206,8 @@ namespace CatFishSlap.Phase5
                 new Color(1f, 0.66f, 0.48f);
             title.text = result.IsVictory ? "VICTORY!" : "DEFEAT";
             title.color = accent;
-            winnerText.text = "CAT " + result.Winner + " WINS THE MATCH";
+            winnerText.text = result.IsVictory ? "YOU WIN THE MATCH" :
+                result.IsBot ? "THE BOT WINS THE MATCH" : "YOUR RIVAL WINS THE MATCH";
             winnerText.color = new Color(1f, 0.91f, 0.73f);
             localName.text = "YOU  ·  CAT " + result.LocalPlayer;
             opponentName.text = (result.IsBot ? "BOT" : "PLAYER " + (3 - result.LocalPlayer)) +
@@ -229,6 +231,7 @@ namespace CatFishSlap.Phase5
             displayedCat.SetFacing(result.LocalPlayer == 2);
             if (result.IsVictory) displayedCat.ShowResultVictory();
             else displayedCat.ShowResultDefeat();
+            ShowPaintedCat(result);
             sfx?.Play(result.IsVictory ? SfxCue.Victory : SfxCue.Defeat, 0.78f);
             Layout();
             if (slap != null) slap.SuppressForFinalResult(true);
@@ -236,8 +239,55 @@ namespace CatFishSlap.Phase5
                 " score=" + result.LocalWins + ":" + result.OpponentWins);
         }
 
+        // Hand-painted full-body result cat (Resources/ResultCats). The cut-out rig stays in the scene but
+        // invisible, so the result flow and its tests are unchanged; without the art the rig is shown.
+        private RectTransform paintedCat;
+
+        private void ShowPaintedCat(MatchResultSnapshot result)
+        {
+            var key = "ResultCats/result_cat" + result.LocalPlayer + (result.IsVictory ? "_victory" : "_defeat");
+            var sprite = Resources.Load<Sprite>(key);
+            if (sprite == null) return;
+            displayedCat.gameObject.AddComponent<CanvasGroup>().alpha = 0f;
+            var go = new GameObject("PaintedResultCat", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(catStage, false);
+            var image = go.GetComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            paintedCat = (RectTransform)go.transform;
+            paintedCat.anchorMin = paintedCat.anchorMax = new Vector2(0.5f, 0f);
+            paintedCat.pivot = new Vector2(0.5f, 0f);
+            paintedCat.sizeDelta = new Vector2(380f, 380f);
+            paintedCat.anchoredPosition = new Vector2(0f, -20f);
+        }
+
+        private void AnimatePaintedCat()
+        {
+            if (paintedCat == null) return;
+            var t = Time.unscaledTime - enteredAt;
+            if (snapshot.IsVictory)
+            {
+                // A little hop, settling into a bounce.
+                var hop = Mathf.Abs(Mathf.Sin(t * 4.2f));
+                paintedCat.anchoredPosition = new Vector2(0f, -20f + hop * 18f * Mathf.Clamp01(t / 0.5f));
+                paintedCat.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 4.2f) * 2.5f);
+                paintedCat.localScale = new Vector3(1f - 0.02f * (1f - hop), 1f + 0.02f * (1f - hop), 1f);
+            }
+            else
+            {
+                // A slow sad breath.
+                var breath = Mathf.Sin(t * 1.6f) * 0.5f + 0.5f;
+                paintedCat.anchoredPosition = new Vector2(0f, -20f);
+                paintedCat.localRotation = Quaternion.identity;
+                paintedCat.localScale = new Vector3(1f, 1f - 0.018f * breath, 1f);
+            }
+        }
+
         private void Hide()
         {
+            if (paintedCat != null) Destroy(paintedCat.gameObject);
+            paintedCat = null;
             showing = false;
             requestSent = false;
             root.gameObject.SetActive(false);
@@ -284,7 +334,8 @@ namespace CatFishSlap.Phase5
             var narrow = width < 790;
             SetBox(catStage, narrow ? -width * 0.25f : -width * 0.26f,
                 narrow ? 0 : 2, narrow ? 215 : 260, narrow ? 254 : 305);
-            catStage.localScale = Vector3.one * (narrow ? 0.78f : 0.98f);
+            // The painted cat is 380 px tall inside a 305 px stage, so the stage is scaled to keep it in the panel.
+            catStage.localScale = Vector3.one * (narrow ? 0.80f : 1.0f);
             if (displayedCat != null) displayedCat.SetGroundAnchor(Vector2.zero);
             SetBox(scorePanel, width * 0.22f, 0, Mathf.Min(365, width * 0.50f),
                 Mathf.Min(270, height * 0.47f));

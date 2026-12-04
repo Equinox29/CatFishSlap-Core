@@ -79,6 +79,29 @@ namespace CatFishSlap.Phase5.Editor
             AssetDatabase.SaveAssets();
         }
 
+        // Painted result-screen cats (Assets/Resources/ResultCats/result_catN_victory|defeat.png).
+        // Headless: -executeMethod CatFishSlap.Phase5.Editor.UiR4ArtInstaller.ImportResultCats
+        [MenuItem("CatFishSlap/Playtest/Import Result Cats")]
+        public static void ImportResultCats()
+        {
+            foreach (var cat in new[] { 1, 2 })
+                foreach (var outcome in new[] { "victory", "defeat" })
+                {
+                    var path = "Assets/Resources/ResultCats/result_cat" + cat + "_" + outcome + ".png";
+                    AssetDatabase.ImportAsset(path);
+                    var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                    if (importer == null) { Debug.LogError("[CFS-RESULT] Missing " + path); continue; }
+                    importer.textureType = TextureImporterType.Sprite;
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    importer.spritePixelsPerUnit = 100;
+                    importer.mipmapEnabled = false;
+                    importer.filterMode = FilterMode.Bilinear;
+                    importer.alphaIsTransparency = true;
+                    importer.SaveAndReimport();
+                }
+            AssetDatabase.SaveAssets();
+        }
+
         // Repainted Slap round background (Assets/Art/SlapRound/Backgrounds/Slap_Round_BG_R6.png).
         // The original Slap_Round_BG.png is kept; undo by restoring the library asset backup.
         // Headless: -executeMethod CatFishSlap.Phase5.Editor.UiR4ArtInstaller.InstallSlapBackground
