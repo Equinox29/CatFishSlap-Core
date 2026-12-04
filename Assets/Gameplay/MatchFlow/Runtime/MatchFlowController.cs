@@ -46,6 +46,9 @@ namespace CatFishSlap.Phase2
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<int> pondRefillSignal = new NetworkVariable<int>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        // (serial << 2) | BuffChoice, bumped whenever the RPS winner commits a Boost or Debuff.
+        private readonly NetworkVariable<int> buffSignal = new NetworkVariable<int>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly FishType[] pondTypes = new FishType[PondCardCount];
         private readonly FishType[] selectedFish = new FishType[2];
         private BuffChoice pondChoice;
@@ -55,6 +58,16 @@ namespace CatFishSlap.Phase2
         private float pondTransitionAt;
         private int pendingPondPicker;
         private bool pendingPondResolution;
+        // A picked pond card stays gone for this long before a new one floats up.
+        private const float PondRefillDelaySeconds = 2.4f;
+        private const float RpsResultSeconds = 3.1f, SlapResultSeconds = 2.6f;
+        // Long enough for the KO!, then the round won/lost notice, to be read before the next round.
+        private float roundCompleteSeconds = 5.2f;
+        private readonly float[] pondRefillDueAt = new float[PondCardCount];
+        private int pondRefillPending;
+        private RpsPhase autoPhase = RpsPhase.WaitingForPlayers;
+        private int autoTurn = -1, autoSlap = -1, autoRound = -1;
+        private float autoAdvanceAt;
         private readonly HashSet<ulong> readyPlayers = new HashSet<ulong>();
         private readonly System.Random random = new System.Random();
         private RpsCard[] hostHand;
@@ -97,6 +110,7 @@ namespace CatFishSlap.Phase2
         public int PondSeconds => pondSeconds.Value;
         public int PondSlots => PondCardCount;
         public int PondRefillSignal => pondRefillSignal.Value;
+        public int BuffSignal => buffSignal.Value;
         public FishPublicState FishPublic => fishPublic.Value;
         public FishPrivatePacket LocalFish => new FishPrivatePacket
         {
@@ -189,6 +203,8 @@ namespace CatFishSlap.Phase2
                 StartMatch();
             }
             if (!matchActive) return;
+            TickAutoAdvance();
+            TickPondRefills(); // a picked card is replaced after its delay, even once picking has ended
             if (phase.Value == RpsPhase.FishPick) TickPondPick();
             if (enableSlap)
             {
@@ -202,6 +218,54 @@ namespace CatFishSlap.Phase2
                 }
             }
             if (botMatch) TickBot();
+        }
+
+        // Result screens advance on their own: nobody has to press Continue. The two-player
+        // handshake is unchanged; the server simply marks both players ready after a short
+        // presentation window, so an early manual Continue (tests, probes) remains valid.
+        private void TickAutoAdvance()
+        {
+            var current = phase.Value;
+            var state = matchPublic.Value;
+            if (current != autoPhase || turnId.Value != autoTurn || state.SlapId != autoSlap ||
+                state.Round != autoRound)
+            {
+                autoPhase = current;
+                autoTurn = turnId.Value;
+                autoSlap = state.SlapId;
+                autoRound = state.Round;
+                autoAdvanceAt = Time.unscaledTime + (current == RpsPhase.RPSResult ? RpsResultSeconds :
+                    current == RpsPhase.SlapResult ? SlapResultSeconds : roundCompleteSeconds);
+                return;
+            }
+            if (Time.unscaledTime < autoAdvanceAt) return;
+            if (current == RpsPhase.RPSResult)
+            {
+                TryContinue(1, turnId.Value);
+                TryContinue(2, turnId.Value);
+            }
+            else if (current == RpsPhase.SlapResult && slapRound != null)
+            {
+                TryContinueSlap(1, slapRound.Id);
+                TryContinueSlap(2, slapRound.Id);
+            }
+            else if (current == RpsPhase.RoundComplete && !pendingMatchComplete && score != null)
+            {
+                TryContinueRound(1, score.Round);
+                TryContinueRound(2, score.Round);
+            }
+        }
+
+        private void TickPondRefills()
+        {
+            if (pondRefillPending == 0) return;
+            for (var slot = 0; slot < PondCardCount; slot++)
+            {
+                if ((pondRefillPending & (1 << slot)) == 0 || Time.unscaledTime < pondRefillDueAt[slot]) continue;
+                pondRefillPending &= ~(1 << slot);
+                pondAvailableMask.Value |= 1 << slot;
+                pondRefillSignal.Value = (((pondRefillSignal.Value >> 4) + 1) << 4) | slot;
+            }
         }
 
         private bool PlayersAvailable() => botMatch
@@ -390,6 +454,7 @@ namespace CatFishSlap.Phase2
                 (choice != BuffChoice.Boost && choice != BuffChoice.Debuff) ||
                 (choice == BuffChoice.Debuff && !fishMatch.CanDebuff(player)))
                 return false;
+            buffSignal.Value = (((buffSignal.Value >> 2) + 1) << 2) | (int)choice;
             BeginFishPick(choice);
             return true;
         }
@@ -415,7 +480,10 @@ namespace CatFishSlap.Phase2
                 (pondAvailableMask.Value & (1 << slot)) == 0) return false;
             selectedFish[player - 1] = pondTypes[slot];
             pondTypes[slot] = fishMatch.DrawType();
-            pondRefillSignal.Value = (((pondRefillSignal.Value >> 4) + 1) << 4) | slot;
+            // The slot empties now and a fresh card floats up only after PondRefillDelaySeconds.
+            pondAvailableMask.Value &= ~(1 << slot);
+            pondRefillPending |= 1 << slot;
+            pondRefillDueAt[slot] = Time.unscaledTime + PondRefillDelaySeconds;
             picksTaken++;
             Debug.Log("[CFS-POND] PICK turn=" + turnId.Value + " player=" + player + " slot=" + slot);
             pondPicker.Value = 0;
@@ -441,6 +509,7 @@ namespace CatFishSlap.Phase2
 
         private void TickPondPick()
         {
+            TickPondRefills();
             if (pondPicker.Value == 0)
             {
                 if (Time.unscaledTime < pondTransitionAt) return;
@@ -586,6 +655,7 @@ namespace CatFishSlap.Phase2
             picksTaken = 0;
             pendingPondPicker = 0;
             pendingPondResolution = false;
+            pondRefillPending = 0;
             firstPicker = result.Value.Winner != 0 ? result.Value.Winner : (turnNumber.Value % 2 == 1 ? 1 : 2);
             pondAvailableMask.Value = (1 << PondCardCount) - 1;
             pondPicker.Value = firstPicker;
