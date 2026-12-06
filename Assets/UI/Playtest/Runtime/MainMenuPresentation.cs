@@ -144,7 +144,7 @@ namespace CatFishSlap.Phase5
             AddHeading(guide, "HOW TO PLAY", 25, 42);
             AddHeading(guide, "1  Choose an RPS card. The winner picks Fish first.", 18, 58);
             AddHeading(guide, "2  Pick a face-down Fish from the pond. Every spot refills.", 18, 70);
-            AddHeading(guide, "3  At 15 kg, choose three Slap directions and lock them.", 18, 70);
+            AddHeading(guide, "3  At 15 kg, pick three Slap moves and lock them.", 18, 70);
             MakeBack(guide);
 
             ready = true;
@@ -217,10 +217,13 @@ namespace CatFishSlap.Phase5
             shell.pivot = new Vector2(0, 0.5f);
             shell.sizeDelta = new Vector2(width, Mathf.Min(720f, size.y - margin * 2f));
             shell.anchoredPosition = new Vector2(margin, 0);
-            var logoWidth = Mathf.Min(width - 44f, 410f);
+            // On short canvases (wide phones) shrink the logo so the home buttons, Exit included, stay inside the frame.
+            const float homeContentHeight = 344f; // buttons, heading and spacing on the home page
+            var logoFit = Mathf.Clamp((shell.sizeDelta.y - 84f - homeContentHeight) / 242f, 0.55f, 1f);
+            var logoWidth = Mathf.Min(width - 44f, 410f) * logoFit;
             logoViewport.anchorMin = logoViewport.anchorMax = new Vector2(0.5f, 1f);
             logoViewport.pivot = new Vector2(0.5f, 1f);
-            logoViewport.sizeDelta = new Vector2(logoWidth, 242f);
+            logoViewport.sizeDelta = new Vector2(logoWidth, 242f * logoFit);
             logoViewport.anchoredPosition = new Vector2(0, -16f);
             var scale = logoWidth / 609f;
             logoImage.anchorMin = logoImage.anchorMax = new Vector2(0.5f, 0.5f);
@@ -230,7 +233,7 @@ namespace CatFishSlap.Phase5
             content.anchorMin = Vector2.zero;
             content.anchorMax = Vector2.one;
             content.offsetMin = new Vector2(42f, 42f);
-            content.offsetMax = new Vector2(-42f, -270f);
+            content.offsetMax = new Vector2(-42f, -(28f + 242f * logoFit));
         }
 
         private CanvasGroup MakePage(string name)
