@@ -103,6 +103,40 @@ namespace CatFishSlap.Phase5.Editor
             Debug.Log("[CFS-R8] frames assigned");
         }
 
+        // Heavier timber rails plus a wood/brass gear. The sprite borders are tightened to the rail and
+        // bracket width so the rails stay thick when DockUiStyle scales the corners down to game size.
+        // Headless: -executeMethod CatFishSlap.Phase5.Editor.UiR4ArtInstaller.InstallFramesR9
+        [MenuItem("CatFishSlap/Playtest/Install R9 Frames")]
+        public static void InstallFramesR9()
+        {
+            var theme = AssetDatabase.LoadAssetAtPath<DockTheme>("Assets/Resources/DockTheme.asset");
+            if (theme == null) { Debug.LogError("[CFS-R9] DockTheme missing"); return; }
+            // Vector4 order is (left, bottom, right, top).
+            var menu = ImportLike("Assets/Art/UI/Generated/MenuFrame.png", "Assets/Art/UI/R9/MenuFrame_R9.png", new Vector4(140, 140, 140, 140));
+            var hud = ImportLike("Assets/Art/UI/Generated/HudPanel.png", "Assets/Art/UI/R9/HudPanel_R9.png", new Vector4(110, 95, 110, 95));
+            var banner = ImportLike("Assets/Art/UI/Generated/PhaseBanner.png", "Assets/Art/UI/R9/PhaseBanner_R9.png", new Vector4(110, 95, 110, 110));
+            var gear = ImportLike("Assets/Art/UI/V2/SettingsGear.png", "Assets/Art/UI/R9/SettingsGear_R9.png", null);
+            if (menu == null || hud == null || banner == null || gear == null)
+            { Debug.LogError("[CFS-R9] a sprite is missing; theme unchanged"); return; }
+            theme.menuFrame = menu;
+            theme.hudPanel = theme.thresholdPanel = theme.settingsPanel = hud;
+            theme.phaseBanner = theme.noticeSmall = banner;
+            theme.settingsGear = gear;
+            EditorUtility.SetDirty(theme);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CFS-R9] frames and gear assigned");
+        }
+
+        private static Sprite ImportLike(string originalPath, string newPath, Vector4? border)
+        {
+            var sprite = ImportLike(originalPath, newPath);
+            if (sprite == null || border == null) return sprite;
+            var importer = AssetImporter.GetAtPath(newPath) as TextureImporter;
+            importer.spriteBorder = border.Value;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(newPath);
+        }
+
         private static Sprite ImportLike(string originalPath, string newPath)
         {
             var original = AssetImporter.GetAtPath(originalPath) as TextureImporter;

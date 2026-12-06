@@ -25,6 +25,9 @@ namespace CatFishSlap.Phase2
         [SerializeField] private Button menuButton;
 
         private readonly int[] directions = new int[3];
+        private Button[] thirdButtons;
+        private static readonly string[] AttackNames = { "WHACK", "SWEEP", "POKE" };
+        private static readonly string[] DefenseNames = { "GUARD", "DODGE", "COUNTER" };
         private int displayedSlap;
         private int displayedRound;
         private bool submitted;
@@ -32,11 +35,21 @@ namespace CatFishSlap.Phase2
 
         private void Awake()
         {
+            // Move triplet: each step has three moves. The scene supplies two buttons per step; clone the third.
+            thirdButtons = new Button[3];
+            for (var i = 0; i < 3; i++)
+            {
+                var clone = Instantiate(rightButtons[i], rightButtons[i].transform.parent);
+                clone.name = "Third";
+                clone.onClick.RemoveAllListeners();
+                thirdButtons[i] = clone;
+            }
             for (var i = 0; i < 3; i++)
             {
                 var index = i;
                 leftButtons[i].onClick.AddListener(() => Select(index, 0));
                 rightButtons[i].onClick.AddListener(() => Select(index, 1));
+                thirdButtons[i].onClick.AddListener(() => Select(index, 2));
             }
             lockButton.onClick.AddListener(Lock);
             continueButton.onClick.AddListener(Continue);
@@ -83,7 +96,7 @@ namespace CatFishSlap.Phase2
             scoreText.text = "Round " + match.Round + "  |  You " + mineWins + " - " + theirWins + " Rival";
             statusText.text = selection ?
                 (mineLocked ? "Pattern locked. " + (otherLocked ? "Resolving..." : "Waiting for opponent") :
-                    "Choose three directions | " + (player == 1 ? match.Player1Seconds : match.Player2Seconds) +
+                    "Choose three moves | " + (player == 1 ? match.Player1Seconds : match.Player2Seconds) +
                     "s remaining | Opponent " + (otherLocked ? "locked" : "choosing")) :
                 phase == RpsPhase.SlapResolution ? match.RevealedSteps < 3
                     ? "Revealing Slap " + (match.RevealedSteps + 1) + " of 3"
@@ -99,22 +112,27 @@ namespace CatFishSlap.Phase2
             {
                 leftButtons[i].interactable = selection && !mineLocked && !submitted;
                 rightButtons[i].interactable = selection && !mineLocked && !submitted;
-                leftButtons[i].GetComponent<Image>().color = Color.white;
-                rightButtons[i].GetComponent<Image>().color = Color.white;
-                var leftSelected = directions[i] == 0;
-                var rightSelected = directions[i] == 1;
-                var leftOutline = leftButtons[i].GetComponent<Outline>();
-                var rightOutline = rightButtons[i].GetComponent<Outline>();
-                if (leftOutline != null) leftOutline.enabled = leftSelected;
-                if (rightOutline != null) rightOutline.enabled = rightSelected;
-                var leftAccent = leftButtons[i].transform.Find("DockAccent");
-                var rightAccent = rightButtons[i].transform.Find("DockAccent");
-                if (leftAccent != null) leftAccent.GetComponent<Image>().color = leftSelected ?
-                    new Color(0.10f, 0.79f, 0.72f) : new Color(0.48f, 0.27f, 0.14f);
-                if (rightAccent != null) rightAccent.GetComponent<Image>().color = rightSelected ?
-                    new Color(0.10f, 0.79f, 0.72f) : new Color(0.48f, 0.27f, 0.14f);            }
-            patternText.text = selection ? "Your pattern: " + Direction(directions[0]) + " / " +
-                Direction(directions[1]) + " / " + Direction(directions[2]) : string.Empty;
+                thirdButtons[i].interactable = selection && !mineLocked && !submitted;
+                var iAttack = match.Attacker == player;
+                var names = iAttack ? AttackNames : DefenseNames;
+                var moveButtons = new[] { leftButtons[i], rightButtons[i], thirdButtons[i] };
+                for (var m = 0; m < 3; m++)
+                {
+                    var button = moveButtons[m];
+                    button.GetComponent<Image>().color = Color.white;
+                    var label = button.GetComponentInChildren<Text>(true);
+                    if (label != null && label.text != names[m]) label.text = names[m];
+                    var selected = directions[i] == m;
+                    var outline = button.GetComponent<Outline>();
+                    if (outline != null) outline.enabled = selected;
+                    var accent = button.transform.Find("DockAccent");
+                    if (accent != null) accent.GetComponent<Image>().color = selected ?
+                        new Color(0.10f, 0.79f, 0.72f) : new Color(0.48f, 0.27f, 0.14f);
+                }
+            }
+            var picks = player == match.Attacker ? AttackNames : DefenseNames;
+            patternText.text = selection ? "Your moves: " + MoveName(picks, directions[0]) + " / " +
+                MoveName(picks, directions[1]) + " / " + MoveName(picks, directions[2]) : string.Empty;
             resultText.text = BuildResult(match, phase);
             continueButton.gameObject.SetActive(phase == RpsPhase.SlapResult || phase == RpsPhase.RoundComplete);
             continueButton.interactable = !submitted;
@@ -135,16 +153,20 @@ namespace CatFishSlap.Phase2
             var shown = phase == RpsPhase.SlapResolution ? match.RevealedSteps : 3;
             var attack = new[] { slap.Attack0, slap.Attack1, slap.Attack2 };
             var defense = new[] { slap.Defense0, slap.Defense1, slap.Defense2 };
-            var text = "Attack: " + Direction(attack[0]) + " / " + Direction(attack[1]) + " / " +
-                Direction(attack[2]) + "\nDefense: " + Direction(defense[0]) + " / " +
-                Direction(defense[1]) + " / " + Direction(defense[2]);
+            var text = "Attack: " + MoveName(AttackNames, attack[0]) + " / " + MoveName(AttackNames, attack[1]) +
+                " / " + MoveName(AttackNames, attack[2]) + "\nDefense: " + MoveName(DefenseNames, defense[0]) +
+                " / " + MoveName(DefenseNames, defense[1]) + " / " + MoveName(DefenseNames, defense[2]);
             for (var i = 0; i < shown; i++)
-                text += "\nSlap " + (i + 1) + ": " + ((slap.HitMask & (1 << i)) == 0 ? "BLOCKED" : "HIT");
+            {
+                var outcome = SlapRound.Outcome(attack[i], defense[i]);
+                text += "\nSlap " + (i + 1) + ": " + (outcome == SlapStepOutcome.Hit ? "HIT" :
+                    outcome == SlapStepOutcome.Blocked ? "BLOCKED" : "GLANCE");
+            }
             if (shown == 3) text += "\nTotal damage: " + slap.Damage + " | Defender HP: " + slap.DefenderHp;
             return text;
         }
 
-        private static string Direction(int value) => value == 0 ? "LEFT" : value == 1 ? "RIGHT" : "—";
+        private static string MoveName(string[] names, int value) => value >= 0 && value < names.Length ? names[value] : "—";
 
         private void Select(int index, int direction)
         {

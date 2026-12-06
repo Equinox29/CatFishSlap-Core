@@ -296,7 +296,7 @@ namespace CatFishSlap.Phase5.Tests
                 Is.Empty, "A Fish effect ended this round; the earlier Slap must not be shown as its cause.");
 
             state.Slap = SlapRound.Compare(3, new[] { 1, 0, 0 },
-                new[] { 0, 0, 0 }, 1);
+                new[] { 2, 0, 0 }, 1);
             Assert.That((string)buildResult.Invoke(null, new object[] { state, RpsPhase.RoundComplete }),
                 Does.Contain("Defender HP: 0"), "A genuine Slap knockout must still show its result.");
         }

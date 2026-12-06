@@ -37,7 +37,7 @@ namespace CatFishSlap.Phase5
             var theme = DockUiStyle.Theme;
             gearSprite = theme != null && theme.settingsGear != null ? theme.settingsGear : MakeGearSprite();
             var gearImage = Panel("SettingsGear", canvas, gearSprite,
-                theme != null && theme.settingsGear != null ? new Color(0.92f, 0.70f, 0.40f) : Color.white);
+                Color.white);
             gear = gearImage.rectTransform;
             // Sits beside the Return To Menu button in the top-left corner.
             gear.anchorMin = gear.anchorMax = gear.pivot = new Vector2(0, 1);

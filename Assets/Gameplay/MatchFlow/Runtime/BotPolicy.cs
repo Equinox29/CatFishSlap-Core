@@ -123,6 +123,6 @@ namespace CatFishSlap.Phase2
         }
 
         public int[] ChooseSlapPattern(BotObservation observation) =>
-            new[] { random.Next(2), random.Next(2), random.Next(2) };
+            new[] { random.Next(SlapRound.MoveCount), random.Next(SlapRound.MoveCount), random.Next(SlapRound.MoveCount) };
     }
 }

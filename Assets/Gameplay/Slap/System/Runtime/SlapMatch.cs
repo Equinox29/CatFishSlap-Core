@@ -5,6 +5,11 @@ namespace CatFishSlap.Phase4
 {
     public enum SlapDirection { Left = 0, Right = 1 }
 
+    // Attacker moves use 0..2 as Whack, Sweep, Poke; defender moves as Guard, Dodge, Counter.
+    public enum SlapMove { Whack = 0, Sweep = 1, Poke = 2 }
+    public enum DefenseMove { Guard = 0, Dodge = 1, Counter = 2 }
+    public enum SlapStepOutcome { Blocked, Hit, Glance }
+
     [Serializable]
     public struct SlapResult : INetworkSerializable, IEquatable<SlapResult>
     {
@@ -117,7 +122,7 @@ namespace CatFishSlap.Phase4
         {
             var index = Index(player);
             if (resolved || patterns[index] != null || now < deadlines[index]) return false;
-            patterns[index] = new[] { random.Next(2), random.Next(2), random.Next(2) };
+            patterns[index] = new[] { random.Next(MoveCount), random.Next(MoveCount), random.Next(MoveCount) };
             return true;
         }
 
@@ -128,8 +133,22 @@ namespace CatFishSlap.Phase4
             return Compare(Id, patterns[Attacker - 1], patterns[2 - Attacker], defenderHp, damagePerHit);
         }
 
+        public const int MoveCount = 3;
+        // Damage dealt by a Glance (the attacker's move is neither stopped nor does it beat the defence).
+        public const int GlanceDamage = 0;
+
         public static bool Valid(int[] pattern) => pattern != null && pattern.Length == 3 &&
-            Array.TrueForAll(pattern, direction => direction == 0 || direction == 1);
+            Array.TrueForAll(pattern, move => move >= 0 && move < MoveCount);
+
+        // Move triplet: attack Whack/Sweep/Poke (0/1/2) against defence Guard/Dodge/Counter (0/1/2).
+        // The defence with the same index stops the attack; the next index is beaten by it; the third glances.
+        public static SlapStepOutcome Outcome(int attack, int defense)
+        {
+            if (attack < 0 || attack >= MoveCount || defense < 0 || defense >= MoveCount)
+                throw new ArgumentOutOfRangeException(nameof(attack));
+            if (attack == defense) return SlapStepOutcome.Blocked;
+            return defense == (attack + 1) % MoveCount ? SlapStepOutcome.Hit : SlapStepOutcome.Glance;
+        }
 
         public static SlapResult Compare(int id, int[] attack, int[] defense, int defenderHp, int damagePerHit = 1)
         {
@@ -138,7 +157,11 @@ namespace CatFishSlap.Phase4
             var mask = 0;
             var damage = 0;
             for (var i = 0; i < 3; i++)
-                if (attack[i] != defense[i]) { mask |= 1 << i; damage += damagePerHit; }
+            {
+                var outcome = Outcome(attack[i], defense[i]);
+                if (outcome == SlapStepOutcome.Hit) { mask |= 1 << i; damage += damagePerHit; }
+                else if (outcome == SlapStepOutcome.Glance && GlanceDamage > 0) damage += GlanceDamage;
+            }
             return new SlapResult
             {
                 SlapId = id, Attack0 = attack[0], Attack1 = attack[1], Attack2 = attack[2],

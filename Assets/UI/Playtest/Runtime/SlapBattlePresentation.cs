@@ -28,6 +28,7 @@ namespace CatFishSlap.Phase5
         private Image rivalPortrait;
         private Text hp1, hp2, timer, roles, strike, feedback;
         private DockHealthRow hearts1, hearts2;
+        private int appliedSlapId, appliedSlapDamage;
         private Image burst, slash;
         private float slashUntil;
         private PooledUiBurst strikeBurst;
@@ -138,8 +139,8 @@ namespace CatFishSlap.Phase5
                 DockUiStyle.Slice(tileImage, DockUiStyle.TileSprite, 12f);
                 var left = tile.Find("Left") as RectTransform;
                 var right = tile.Find("Right") as RectTransform;
-                left.GetComponentInChildren<Text>().text = "←";
-                right.GetComponentInChildren<Text>().text = "→";
+                left.GetComponentInChildren<Text>().text = "WHACK";
+                right.GetComponentInChildren<Text>().text = "SWEEP";
             }
             for (var i = 1; i <= 3; i++)
             {
@@ -161,7 +162,7 @@ namespace CatFishSlap.Phase5
                 {
                     label.fontStyle = FontStyle.Bold;
                     label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                    label.fontSize = 30;
+                    label.fontSize = 15;
                     label.resizeTextForBestFit = false;
                     label.alignment = TextAnchor.MiddleCenter;
                     label.color = new Color(1f, 0.97f, 0.82f);
@@ -303,8 +304,18 @@ namespace CatFishSlap.Phase5
             var slapKnockout = terminal && state.Slap.Resolved && state.Slap.DefenderHp == 0;
             var local = NetworkManager.Singleton.IsHost ? 1 : 2;
             // The left panel is always you, the right panel the rival.
-            hearts1.SetHealth(local == 1 ? fish.Player1Hp : fish.Player2Hp);
-            hearts2.SetHealth(local == 1 ? fish.Player2Hp : fish.Player1Hp);
+            // The server applies a whole Slap's damage the moment it resolves. Hold back the hearts of the
+            // defender until each strike actually lands, so health drops in step with the animation.
+            var p1Hp = fish.Player1Hp;
+            var p2Hp = fish.Player2Hp;
+            if (phase == RpsPhase.SlapResolution && state.Slap.Resolved)
+            {
+                var landed = appliedSlapId == state.Slap.SlapId ? appliedSlapDamage : 0;
+                var pending = Mathf.Max(0, state.Slap.Damage - landed);
+                if (state.Attacker == 1) p2Hp += pending; else p1Hp += pending;
+            }
+            hearts1.SetHealth(local == 1 ? p1Hp : p2Hp);
+            hearts2.SetHealth(local == 1 ? p2Hp : p1Hp);
             hp1.text = "YOU";
             hp2.text = "RIVAL";
             roles.text = terminal && !slapKnockout ? string.Empty :
@@ -387,20 +398,24 @@ namespace CatFishSlap.Phase5
             var attack = index == 0 ? state.Slap.Attack0 : index == 1 ? state.Slap.Attack1 : state.Slap.Attack2;
             var defense = index == 0 ? state.Slap.Defense0 : index == 1 ? state.Slap.Defense1 : state.Slap.Defense2;
             var hit = (state.Slap.HitMask & (1 << index)) != 0;
+            var glance = !hit && SlapRound.Outcome(attack, defense) == SlapStepOutcome.Glance;
             var attacker = state.Attacker == 1 ? cat1 : cat2;
             var defender = state.Attacker == 1 ? cat2 : cat1;
             attacker.Attack(attack);
             if (hit) defender.Hit(); else defender.Block(defense);
             sfx?.Play(SfxCue.Paper, 0.28f);
-            StartCoroutine(StrikeEffects(hit, defender == localCat));
-            feedback.text = hit ? "HIT!" : "BLOCK!";
+            if (appliedSlapId != state.Slap.SlapId) { appliedSlapId = state.Slap.SlapId; appliedSlapDamage = 0; }
+            var hits = 0;
+            for (var bit = 0; bit < 3; bit++) if ((state.Slap.HitMask & (1 << bit)) != 0) hits++;
+            StartCoroutine(StrikeEffects(hit, defender == localCat, state.Slap.SlapId, hit && hits > 0 ? state.Slap.Damage / hits : 0));
+            feedback.text = hit ? "HIT!" : glance ? "GLANCE" : "BLOCK!";
             feedback.color = hit ? new Color(1, 0.74f, 0.29f) : new Color(0.55f, 1, 0.95f);
             burst.color = hit ? new Color(1, 0.76f, 0.19f, 0.35f) :
                 new Color(0.43f, 0.93f, 1, 0.27f);
             feedbackUntil = Time.unscaledTime + 1.05f;
             nextPoseAt = Time.unscaledTime + 1.30f;
             Debug.Log("[CFS-SLAP-UI] slap=" + state.SlapId + " step=" + (index + 1) +
-                " attack=" + attack + " defense=" + defense + " result=" + (hit ? "HIT" : "BLOCK"));
+                " attack=" + attack + " defense=" + defense + " result=" + (hit ? "HIT" : glance ? "GLANCE" : "BLOCK"));
         }
 
         private void PlayStrikePvfx(bool hit, bool defenderOnLeft)
@@ -414,7 +429,7 @@ namespace CatFishSlap.Phase5
             else pvfx.Play("parry", spot, 2.6f, new Color(0.8f, 0.95f, 1f, 1f));
         }
 
-        private System.Collections.IEnumerator StrikeEffects(bool hit, bool defenderOnLeft)
+        private System.Collections.IEnumerator StrikeEffects(bool hit, bool defenderOnLeft, int slapId, int damage)
         {
             // The weapon begins its lunge 0.22s after Attack(). Authoritative hit/block
             // information is already public before this coroutine is started.
@@ -431,6 +446,7 @@ namespace CatFishSlap.Phase5
             PlayStrikePvfx(hit, defenderOnLeft);
             if (hit)
             {
+                if (appliedSlapId == slapId) appliedSlapDamage += damage;
                 sfx?.Play(SfxCue.Hit, 0.88f);
                 // Being hit is felt on the whole screen, since your own cat is not in view.
                 if (defenderOnLeft) hurtEffects?.Pulse(new Color(1f, 0.22f, 0.20f), 0.8f, 11f);
@@ -564,23 +580,25 @@ namespace CatFishSlap.Phase5
             // The view is centred on the rival and your paws, so the pattern picker sits at the right edge.
             var panelWidth = Mathf.Min(410, width * 0.34f);
             var panelX = width * 0.5f - panelWidth * 0.5f - 18f;
-            Place(choicePanel.rectTransform, panelX, controlY - 8, panelWidth, 190);
+            Place(choicePanel.rectTransform, panelX, controlY - 8, panelWidth, 222);
             var controls = content.Find("PatternControls") as RectTransform;
             var controlsWidth = panelWidth - 20f;
-            Place(controls, panelX, controlY + 22, controlsWidth, 105);
+            Place(controls, panelX, controlY + 30, controlsWidth, 133);
             for (var i = 1; i <= 3; i++)
             {
                 var tile = controls.Find("Slap" + i) as RectTransform;
                 var tileWidth = (controlsWidth - 12f) / 3f;
-                Place(tile, (i - 2) * (tileWidth + 6f), 0, tileWidth, 100);
-                Place(tile.Find("Index") as RectTransform, 0, 29, tileWidth - 6f, 24);
-                Place(tile.Find("Left") as RectTransform, -tileWidth * 0.24f, -10,
-                    tileWidth * 0.44f, 48);
-                Place(tile.Find("Right") as RectTransform, tileWidth * 0.24f, -10,
-                    tileWidth * 0.44f, 48);
+                Place(tile, (i - 2) * (tileWidth + 6f), 0, tileWidth, 128);
+                Place(tile.Find("Index") as RectTransform, 0, 52, tileWidth - 6f, 24);
+                // Move triplet: three moves stacked in each step tile.
+                var moveWidth = tileWidth - 8f;
+                Place(tile.Find("Left") as RectTransform, 0, 24, moveWidth, 30);
+                Place(tile.Find("Right") as RectTransform, 0, -9, moveWidth, 30);
+                var third = tile.Find("Third") as RectTransform;
+                if (third != null) Place(third, 0, -42, moveWidth, 30);
             }
             Place(content.Find("LockPattern") as RectTransform, panelX,
-                controlY - 60, Mathf.Min(250, panelWidth - 40f), 48);
+                controlY - 70, Mathf.Min(250, panelWidth - 40f), 44);
             Place(resultPanel.rectTransform, 0, top - 158,
                 Mathf.Min(310, width * 0.37f), 86);
             Place(content.Find("SlapResult") as RectTransform, 0, top - 158,

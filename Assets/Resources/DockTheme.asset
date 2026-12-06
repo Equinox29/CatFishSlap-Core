@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de79ba08be9be904e900483f68b751df, type: 3}
   m_Name: DockTheme
   m_EditorClassIdentifier: CatFishSlap.UI::CatFishSlap.Phase5.DockTheme
-  menuFrame: {fileID: 21300000, guid: 334a578a890024d42b594e305a8d9875, type: 3}
-  phaseBanner: {fileID: 21300000, guid: 4f40649f40a5c9349be5be5b3ac86249, type: 3}
-  hudPanel: {fileID: 21300000, guid: a4e03f262d376b141b9f59ed046b0df3, type: 3}
+  menuFrame: {fileID: 21300000, guid: b91a9cc241aed3545933e2b5581b25c1, type: 3}
+  phaseBanner: {fileID: 21300000, guid: 2d194eae29f7114448dcb6f73c40231d, type: 3}
+  hudPanel: {fileID: 21300000, guid: c0e48dd7ba680e24781317e582009e0c, type: 3}
   portraitFrame: {fileID: 21300000, guid: 75fead08fe3fabe47a252dc38564ee1d, type: 3}
   woodButton: {fileID: 21300000, guid: b1185bf71a8449e8bf90428ee666d4df, type: 3}
   actionButton: {fileID: 21300000, guid: a82e71e91ba4b8a49a5373ab2aed14f4, type: 3}
@@ -24,10 +24,10 @@ MonoBehaviour:
   metalCardFrame: {fileID: 21300000, guid: eab76d1465a3d9f4f99e4a8145625e28, type: 3}
   dangerButton: {fileID: 21300000, guid: 900a3bb15431ac64a8eb7fa79ba32974, type: 3}
   heartEmpty: {fileID: 21300000, guid: 10bb17e4aca8b684c8917b45d76ada83, type: 3}
-  thresholdPanel: {fileID: 21300000, guid: a4e03f262d376b141b9f59ed046b0df3, type: 3}
-  noticeSmall: {fileID: 21300000, guid: 4f40649f40a5c9349be5be5b3ac86249, type: 3}
-  settingsGear: {fileID: 21300000, guid: 74831654d6e8da34baaf41a4e9b1fb69, type: 3}
-  settingsPanel: {fileID: 21300000, guid: a4e03f262d376b141b9f59ed046b0df3, type: 3}
+  thresholdPanel: {fileID: 21300000, guid: c0e48dd7ba680e24781317e582009e0c, type: 3}
+  noticeSmall: {fileID: 21300000, guid: 2d194eae29f7114448dcb6f73c40231d, type: 3}
+  settingsGear: {fileID: 21300000, guid: 7fc515eeb7378db40a22dda4b4f523a8, type: 3}
+  settingsPanel: {fileID: 21300000, guid: c0e48dd7ba680e24781317e582009e0c, type: 3}
   sliderTrack: {fileID: 21300000, guid: 5f9d1ca6e0ba2954f87359de0bffdaf8, type: 3}
   sliderFill: {fileID: 21300000, guid: d5942ae7b8eaa9144b243f711cb54d2e, type: 3}
   sliderKnob: {fileID: 21300000, guid: dd7a510e6334afe449e271122e92d76f, type: 3}

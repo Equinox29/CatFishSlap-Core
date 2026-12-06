@@ -16,6 +16,8 @@ namespace CatFishSlap.Phase5
         private float poseStarted;
         private Pose pose;
         private int direction;
+        // Whack swings one way, Sweep the other, Poke thrusts almost straight.
+        private float Side => direction == 0 ? 1f : direction == 1 ? -1f : 0.3f;
         private bool mirror, attacker, shatterCounted;
 
         // Presentation polish state. Everything here is cosmetic and never read by gameplay code.
@@ -279,14 +281,14 @@ namespace CatFishSlap.Phase5
                     else root.anchoredPosition = groundAnchor + new Vector2(toward * (-7 * windup + 51 * lunge * recover) * amp, 0);
                     motion.localRotation = Quaternion.Euler(0, 0, -4 * windup + 7 * lunge * recover);
                     rightArm.localRotation = Quaternion.Euler(0, 0,
-                        (direction == 0 ? 44 : -44) * windup - (direction == 0 ? 103 : -103) * lunge * recover);
+                        44f * Side * windup - 103f * Side * lunge * recover);
                     weapon.localRotation = Quaternion.Euler(0, 0,
-                        -90 + rightArm.localEulerAngles.z + (direction == 0 ? -12 : 12) * lunge * recover);
+                        -90 + rightArm.localEulerAngles.z + -12f * Side * lunge * recover);
                     if (leftLeg != null) leftLeg.localRotation = Quaternion.Euler(0, 0, -90 - 5 * wave);
                     if (rightLeg != null) rightLeg.localRotation = Quaternion.Euler(0, 0, 5 * wave);
                     break;
                 case Pose.Block:
-                    leftArm.localRotation = Quaternion.Euler(0, 0, (direction == 0 ? -32 : 32) * wave);
+                    leftArm.localRotation = Quaternion.Euler(0, 0, -32f * Side * wave);
                     motion.anchoredPosition += new Vector2(0, -3 * wave * amp);
                     // The blow lands at 0.45 s (the shield shatters): shove the whole cat back and let it settle.
                     var shove = Mathf.Clamp01((t - 0.42f) / 0.05f) *
@@ -476,7 +478,15 @@ namespace CatFishSlap.Phase5
             var rightPaw = rightArm.TransformPoint(new Vector3(0, -rightArm.rect.height * rightArm.pivot.y + 8, 0));
             var leftPaw = leftArm.TransformPoint(new Vector3(0, -leftArm.rect.height * leftArm.pivot.y + 8, 0));
             weapon.anchoredPosition = motion.InverseTransformPoint(rightPaw);
-            shield.anchoredPosition = motion.InverseTransformPoint(leftPaw);
+            if (firstPerson)
+            {
+                // The arm is flipped upright, so its paw is the top edge of the rect: hold the shield there.
+                var corners = new Vector3[4];
+                leftArm.GetWorldCorners(corners);
+                System.Array.Sort(corners, (a, b) => b.y.CompareTo(a.y));
+                leftPaw = (corners[0] + corners[1]) * 0.5f;
+            }
+            shield.anchoredPosition = (Vector2)motion.InverseTransformPoint(leftPaw) - (firstPerson ? new Vector2(0, 14f) : Vector2.zero);
             shield.localRotation = firstPerson ? Quaternion.Euler(0, 0, Z(leftArm) - 180f) : leftArm.localRotation;
             if (heldDeck != null)
             {
@@ -519,7 +529,7 @@ namespace CatFishSlap.Phase5
                 trail.enabled = true;
                 trail.sprite = weaponImage.sprite;
                 trail.rectTransform.anchoredPosition = new Vector2(center.x - (i + 1) * 9f,
-                    center.y + (direction == 0 ? 1 : -1) * (i + 1) * 8f);
+                    center.y + Side * (i + 1) * 8f);
                 trail.rectTransform.localRotation = Quaternion.Inverse(root.rotation) * weapon.rotation;
                 trail.color = new Color(0.66f, 0.96f, 1f,
                     (1f - Mathf.Clamp01((t - 0.23f) / 0.41f)) * (0.26f - i * 0.055f));

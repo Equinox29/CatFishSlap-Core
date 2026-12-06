@@ -102,7 +102,7 @@ namespace CatFishSlap.Phase6.Tests
             Assert.Throws<InvalidOperationException>(() => bot.ChooseCard(empty));
             Assert.Throws<InvalidOperationException>(() => bot.ChooseBuff(Observation(winner: 1)));
             var slap = new SlapRound(2, 1, 0, 10, 10);
-            Assert.That(slap.TryLock(2, 2, new[] { 0, 2, 1 }, 0), Is.False);
+            Assert.That(slap.TryLock(2, 2, new[] { 0, 3, 1 }, 0), Is.False);
             Assert.That(slap.TryLock(2, 3, new[] { 0, 1, 1 }, 0), Is.False);
         }
 

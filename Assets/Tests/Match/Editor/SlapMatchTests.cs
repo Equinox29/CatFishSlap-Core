@@ -9,18 +9,60 @@ namespace CatFishSlap.Phase4.Tests
         [TestCase(0, 0, 0)]
         [TestCase(1, 1, 1)]
         [TestCase(0, 1, 0)]
+        [TestCase(2, 1, 2)]
         public void ValidThreeDirectionPatterns(int a, int b, int c)
         {
             Assert.That(SlapRound.Valid(new[] { a, b, c }), Is.True);
         }
 
         [TestCase(-1, 0, 0)]
-        [TestCase(0, 2, 0)]
+        [TestCase(0, 3, 0)]
         [TestCase(0, 0, 99)]
         public void InvalidDirectionsAreRejected(int a, int b, int c)
         {
             var round = new SlapRound(1, 1, 0, 10, 10);
             Assert.That(round.TryLock(1, 1, new[] { a, b, c }, 1), Is.False);
+        }
+
+        // Whack/Sweep/Poke against Guard/Dodge/Counter: same index blocks, next index is hit, third glances.
+        [TestCase(0, 0, SlapStepOutcome.Blocked)]
+        [TestCase(0, 1, SlapStepOutcome.Hit)]
+        [TestCase(0, 2, SlapStepOutcome.Glance)]
+        [TestCase(1, 1, SlapStepOutcome.Blocked)]
+        [TestCase(1, 2, SlapStepOutcome.Hit)]
+        [TestCase(1, 0, SlapStepOutcome.Glance)]
+        [TestCase(2, 2, SlapStepOutcome.Blocked)]
+        [TestCase(2, 0, SlapStepOutcome.Hit)]
+        [TestCase(2, 1, SlapStepOutcome.Glance)]
+        public void MoveTableMatchesTheSpec(int attack, int defense, SlapStepOutcome expected)
+        {
+            Assert.That(SlapRound.Outcome(attack, defense), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void GlanceDealsNoDamageAndOnlyHitsSetTheMask()
+        {
+            var result = SlapRound.Compare(1, new[] { 0, 1, 2 }, new[] { 2, 1, 0 }, 3);
+            Assert.That(result.HitMask, Is.EqualTo(4));
+            Assert.That(result.Damage, Is.EqualTo(1));
+            Assert.That(result.DefenderHp, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void EveryAttackIsHitByExactlyOneDefenceAndBlockedByExactlyOne()
+        {
+            for (var a = 0; a < 3; a++)
+            {
+                var hits = 0; var blocks = 0;
+                for (var d = 0; d < 3; d++)
+                {
+                    var o = SlapRound.Outcome(a, d);
+                    if (o == SlapStepOutcome.Hit) hits++;
+                    if (o == SlapStepOutcome.Blocked) blocks++;
+                }
+                Assert.That(hits, Is.EqualTo(1));
+                Assert.That(blocks, Is.EqualTo(1));
+            }
         }
 
         [Test]
