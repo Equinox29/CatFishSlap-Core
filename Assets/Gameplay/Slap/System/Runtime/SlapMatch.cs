@@ -134,14 +134,14 @@ namespace CatFishSlap.Phase4
         }
 
         public const int MoveCount = 3;
-        // Damage dealt by a Glance (the attacker's move is neither stopped nor does it beat the defence).
+        // Damage dealt by a Glance (the attacker's move is neither stopped nor does it beat the defense).
         public const int GlanceDamage = 0;
 
         public static bool Valid(int[] pattern) => pattern != null && pattern.Length == 3 &&
             Array.TrueForAll(pattern, move => move >= 0 && move < MoveCount);
 
-        // Move triplet: attack Whack/Sweep/Poke (0/1/2) against defence Guard/Dodge/Counter (0/1/2).
-        // The defence with the same index stops the attack; the next index is beaten by it; the third glances.
+        // Move triplet: attack Whack/Sweep/Poke (0/1/2) against defense Guard/Dodge/Counter (0/1/2).
+        // The defense with the same index stops the attack; the next index is beaten by it; the third glances.
         public static SlapStepOutcome Outcome(int attack, int defense)
         {
             if (attack < 0 || attack >= MoveCount || defense < 0 || defense >= MoveCount)

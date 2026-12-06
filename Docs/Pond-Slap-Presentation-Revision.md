@@ -12,7 +12,7 @@
 - Non-interactive dimming layer behind RPS cards and HUD, smoothly faded during selection/results. No hidden fish identities sent or shown.
 - Collection visible by default with HIDE FISH / SHOW FISH. Phase changes no longer close it. Smaller cards, preserved image proportions and vertical viewport clearance. Removed redundant HIDDEN and SPECIAL bands; retained useful names/weight and hover details.
 - Local private fish draw produces a brief enlarged reveal and settles toward the collection/player HUD. Covers ordinary and instant-effect fish, uses existing supplied artwork, never blocks input, and shortens with Reduced Motion.
-- Compact Slap header, timer panel, centered numbered choices and smaller arrow buttons. Redundant status/pattern text hidden; long attack/defence result dump replaced by concise hit/block summary. Input callbacks and gameplay rules retained.
+- Compact Slap header, timer panel, centered numbered choices and smaller arrow buttons. Redundant status/pattern text hidden; long attack/defense result dump replaced by concise hit/block summary. Input callbacks and gameplay rules retained.
 
 ## Files changed
 - Assets/UI/Playtest/Runtime/GameplayBoardView.cs

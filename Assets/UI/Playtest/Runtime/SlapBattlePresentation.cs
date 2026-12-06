@@ -319,7 +319,7 @@ namespace CatFishSlap.Phase5
             hp1.text = "YOU";
             hp2.text = "RIVAL";
             roles.text = terminal && !slapKnockout ? string.Empty :
-                (state.Attacker == local ? "CHOOSE YOUR ATTACK" : "CHOOSE YOUR DEFENCE");
+                (state.Attacker == local ? "CHOOSE YOUR ATTACK" : "CHOOSE YOUR DEFENSE");
             timer.text = phase == RpsPhase.SlapPatternSelection ?
                 (local == 1 ? state.Player1Seconds : state.Player2Seconds) + "s" : string.Empty;
             strike.text = terminal && !slapKnockout ? string.Empty :

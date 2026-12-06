@@ -103,9 +103,9 @@ namespace CatFishSlap.Phase5
                     var pop = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / 0.22f));
                     var settle = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.68f) / 0.32f));
                     // Lower and smaller than before so the reveal no longer covers the phase banner and prompt.
-                    var center = new Vector2(0, 22f); // clear of the Boost/Debuff buttons below and the banner above
+                    var center = new Vector2(0, -20f); // below the event caption, above the hand cards
                     rectFish.anchoredPosition = Vector2.Lerp(Vector2.Lerp(flight.from, center, pop), flight.to, settle);
-                    var preview = new Vector2(84, 118);
+                    var preview = new Vector2(80, 112);
                     rectFish.sizeDelta = Vector2.Lerp(Vector2.Lerp(flight.size * 0.5f, preview, pop), flight.size, settle);
                     rectFish.localRotation = Quaternion.identity;
                     rectFish.localScale = Vector3.one;

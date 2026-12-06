@@ -1302,7 +1302,7 @@ namespace CatFishSlap.Phase5
             titleRect.anchorMax = Vector2.one;
             titleRect.offsetMin = titleRect.offsetMax = Vector2.zero;
             // Art Bible: muted brass and teal fills, so the action button stays the only bright accent.
-            CreateMeter("Player", 0.29f, new Color(0.78f, 0.58f, 0.20f),
+            CreateMeter("Player", 0.29f, new Color(0.91f, 0.64f, 0.23f),
                 out playerMeterFill, out playerMeterText, out playerMeterFrame);
             CreateMeter("Opponent", 0.71f, new Color(0.24f, 0.60f, 0.56f),
                 out opponentMeterFill, out opponentMeterText, out opponentMeterFrame);
@@ -1311,26 +1311,19 @@ namespace CatFishSlap.Phase5
         private void CreateMeter(string name, float x, Color color,
             out RectTransform fill, out UnityEngine.UI.Text value, out UnityEngine.UI.Image frame)
         {
-            var track = Image(name + "Track", meterPanel, null, new Color(0.10f, 0.27f, 0.34f));
+            var track = Image(name + "Track", meterPanel, null, new Color(0.20f, 0.15f, 0.18f));
             var trackRect = (RectTransform)track.transform;
             trackRect.anchorMin = new Vector2(x - 0.16f, 0.19f);
-            // Leave room above the gauge rim so the YOU / RIVAL captions are not covered.
+            // Leave room above the gauge so the YOU / RIVAL captions are not covered.
             trackRect.anchorMax = new Vector2(x + 0.16f, 0.77f);
             trackRect.offsetMin = trackRect.offsetMax = Vector2.zero;
-            var gauge = Image(name + "GaugeRim", trackRect, DockUiStyle.Theme.weightGauge, new Color(0.95f, 0.78f, 0.48f));
-            gauge.rectTransform.anchorMin = Vector2.zero; gauge.rectTransform.anchorMax = Vector2.one;
-            gauge.rectTransform.offsetMin = new Vector2(-25,-9); gauge.rectTransform.offsetMax = new Vector2(25,9);
-            DockUiStyle.Slice(gauge, DockUiStyle.Theme.weightGauge, 13f);
+            // Same look as the corner gauges: dark walnut track, thick ink outline, bright fill.
+            var trackOutline = track.gameObject.AddComponent<UnityEngine.UI.Outline>();
+            trackOutline.effectColor = new Color(0.105f, 0.07f, 0.15f); trackOutline.effectDistance = new Vector2(2, -2);
             frame = track;
             var inner = Rect(name + "WaterWell", trackRect);
             inner.anchorMin = Vector2.zero; inner.anchorMax = Vector2.one;
-            inner.offsetMin = new Vector2(9, 3); inner.offsetMax = new Vector2(-9, -3);
-            // The gauge tube art is black glass inside; an empty well should read as water.
-            var back = Image(name + "WellBack", inner, null, new Color(0.12f, 0.31f, 0.38f, 0.95f));
-            var backRect = back.rectTransform;
-            backRect.anchorMin = Vector2.zero; backRect.anchorMax = Vector2.one;
-            backRect.offsetMin = backRect.offsetMax = Vector2.zero;
-            back.raycastTarget = false;
+            inner.offsetMin = inner.offsetMax = Vector2.zero;
             var image = Image(name + "Fill", inner, null, color);
             fill = (RectTransform)image.transform;
             fill.anchorMin = new Vector2(0, 0);
@@ -1361,9 +1354,9 @@ namespace CatFishSlap.Phase5
             playerMeterText.text = playerKg + " kg";
             opponentMeterText.text = opponentKg + " kg";
             playerMeterFrame.color = playerKg >= max ? new Color(0.96f, 0.71f, 0.15f) :
-                new Color(0.10f, 0.27f, 0.34f);
+                new Color(0.20f, 0.15f, 0.18f);
             opponentMeterFrame.color = opponentKg >= max ? new Color(0.96f, 0.71f, 0.15f) :
-                new Color(0.10f, 0.27f, 0.34f);
+                new Color(0.20f, 0.15f, 0.18f);
         }
 
         private void CreateFishScroll()

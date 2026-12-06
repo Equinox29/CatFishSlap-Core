@@ -16,7 +16,7 @@ Moves are stored as ints 0 to 2 in the existing `SlapResult` fields (Attack0..2,
 ## Acceptance criteria
 1. `SlapRound.Valid` accepts only three ints in 0..2; anything else is rejected on the server.
 2. `SlapRound.Outcome` matches the table for all nine pairs (EditMode test).
-3. Every attack is blocked by exactly one defence and hit by exactly one.
+3. Every attack is blocked by exactly one defense and hit by exactly one.
 4. Damage is 1 per Hit step; Glance deals `SlapRound.GlanceDamage` (0).
 5. A timeout picks three random moves in 0..2; the bot picks three random moves in 0..2.
 6. The attacker's buttons read WHACK / SWEEP / POKE and the defender's GUARD / DODGE / COUNTER; the reveal shows HIT, BLOCKED or GLANCE per step.

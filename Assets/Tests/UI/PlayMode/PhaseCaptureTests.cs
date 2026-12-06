@@ -36,6 +36,20 @@ namespace CatFishSlap.Phase5.Tests
             yield return null;
         }
 
+        private RenderTexture captureRt;
+
+        private Texture2D Shoot()
+        {
+            if (captureRt == null) return ScreenCapture.CaptureScreenshotAsTexture();
+            var previous = RenderTexture.active;
+            RenderTexture.active = captureRt;
+            var tex = new Texture2D(captureRt.width, captureRt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, captureRt.width, captureRt.height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = previous;
+            return tex;
+        }
+
         [UnityTest, Explicit("Dev capture tool")]
         public IEnumerator CaptureEveryPhaseOfABotMatch()
         {
@@ -56,14 +70,47 @@ namespace CatFishSlap.Phase5.Tests
             for (var frame = 0; frame < 180 && !game.IsSpawned; frame++) yield return null;
             Assert.That(game.IsSpawned, Is.True);
 
+            // CFS_FORCE_SPECIAL=1 makes every draw a special fish (Golden Tilapia, Pufferfish, Wild Snake, Ink Squid, ...).
+            // CFS_RT=1 renders the canvas into a RenderTexture of exactly CFS_CAPTURE_W x CFS_CAPTURE_H, so any
+            // phone or desktop size can be checked even though the editor game view cannot be resized.
+            captureRt = null;
+            if (System.Environment.GetEnvironmentVariable("CFS_RT") == "1")
+            {
+                captureRt = new RenderTexture(width, height, 24);
+                var camObject = new GameObject("CaptureCamera");
+                var cam = camObject.AddComponent<Camera>();
+                cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black;
+                cam.orthographic = true; cam.targetTexture = captureRt;
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = cam; canvas.planeDistance = 10f;
+                yield return null; yield return null;
+            }
+            var forceSpecial = System.Environment.GetEnvironmentVariable("CFS_FORCE_SPECIAL") == "1";
+            var injected = false;
+
             var captured = new HashSet<string>();
             var lastRpsContinue = -1;
             var deadline = Time.realtimeSinceStartup + 170f;
             var order = 0;
             for (var frame = 0; frame < 100000 && Time.realtimeSinceStartup < deadline &&
-                game.Phase != RpsPhase.MatchComplete && order < 14; frame++)
+                game.Phase != RpsPhase.MatchComplete && order < (forceSpecial ? 30 : 14); frame++)
             {
+                if (forceSpecial && !injected)
+                {
+                    var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                    var match = typeof(MatchFlowController).GetField("fishMatch", flags).GetValue(game);
+                    if (match != null)
+                    {
+                        var cycle = new[] { FishType.GoldenTilapia, FishType.Pufferfish, FishType.WildSnake, FishType.InkSquid, FishType.Whale };
+                        var next = 0;
+                        System.Func<FishType> pick = () => cycle[next++ % cycle.Length];
+                        match.GetType().GetField("drawOverride", flags).SetValue(match, pick);
+                        injected = true;
+                    }
+                }
                 var key = game.Phase.ToString();
+                if (forceSpecial && (game.Phase == RpsPhase.FishResolution || game.Phase == RpsPhase.WeightUpdate))
+                    key += "_draw" + (game.FishPublic.Player1FishCount + game.FishPublic.Player2FishCount);
                 if (game.Phase == RpsPhase.FishPick) key += game.PondPicker == 1 ? "_you" : "_rival";
                 if (game.Phase == RpsPhase.BuffDecision) key += game.Result.Winner == 1 ? "_you" : "_rival";
                 if (game.Phase == RpsPhase.RPSSelection && game.HostLocked) key += "_locked";
@@ -74,7 +121,7 @@ namespace CatFishSlap.Phase5.Tests
                     // Give the board a moment to animate in, then shoot.
                     yield return new WaitForSecondsRealtime(game.Phase == RpsPhase.RPSResult ? 0.9f : 0.7f);
                     yield return new WaitForEndOfFrame();
-                    var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                    var tex = Shoot();
                     File.WriteAllBytes(Path.Combine(dir, (++order).ToString("00") + "-" + key + "-" +
                         tex.width + "x" + tex.height + ".png"), tex.EncodeToPNG());
                     Object.Destroy(tex);
