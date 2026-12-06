@@ -624,6 +624,11 @@ namespace CatFishSlap.Phase5
             if (packet.HasLastDraw && packet.LastDraw.InstanceId != shownPrivateFishId)
             {
                 shownPrivateFishId = packet.LastDraw.InstanceId;
+                if (FishDefinitionFor(packet.LastDraw.Type).Classification == FishClass.Special)
+                {
+                    captionText = "SPECIAL FISH!\n" + FishDefinitionFor(packet.LastDraw.Type).DisplayName;
+                    captionUntil = Time.unscaledTime + 2.5f;
+                }
                 var origin = pondCurrent[lastPickedSlot];
                 var target = ownFish.Count > 0 && collectionOpen ? RootPoint(ownFish[ownFish.Count - 1].transform) : RootPoint(playerHudPanel);
                 cardFlights.RevealFish(library.fishCards.cardBack, FishArt(packet.LastDraw.Type),
@@ -813,6 +818,75 @@ namespace CatFishSlap.Phase5
             }
         }
 
+        private static Sprite starSprite, discSprite;
+
+        private static Sprite ProceduralSprite(bool star)
+        {
+            const int n = 64;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave, filterMode = FilterMode.Bilinear };
+            var pts = new Vector2[10];
+            for (var k = 0; k < 10; k++)
+            {
+                var a = Mathf.PI / 5f * k - Mathf.PI / 2f;
+                var rad = k % 2 == 0 ? 0.46f : 0.19f;
+                pts[k] = new Vector2(0.5f + Mathf.Cos(a) * rad, 0.5f - Mathf.Sin(a) * rad);
+            }
+            for (var y = 0; y < n; y++)
+            for (var x = 0; x < n; x++)
+            {
+                var u = new Vector2((x + 0.5f) / n, (y + 0.5f) / n);
+                float cover;
+                if (!star) cover = Mathf.Clamp01((0.48f - Vector2.Distance(u, new Vector2(0.5f, 0.5f))) * n * 0.5f);
+                else
+                {
+                    var inside = false;
+                    for (int a = 0, b = 9; a < 10; b = a++)
+                        if ((pts[a].y > u.y) != (pts[b].y > u.y) &&
+                            u.x < (pts[b].x - pts[a].x) * (u.y - pts[a].y) / (pts[b].y - pts[a].y) + pts[a].x) inside = !inside;
+                    cover = inside ? 1f : 0f;
+                }
+                tex.SetPixel(x, y, new Color(1, 1, 1, cover));
+            }
+            tex.Apply(false, true);
+            var sprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+            sprite.hideFlags = HideFlags.DontSave;
+            return sprite;
+        }
+
+        // Special fish: gold outline plus a gold disc with a red star in the top-right corner (card art untouched).
+        private void SetSpecialMarker(UnityEngine.UI.Image card, bool special)
+        {
+            var badge = card.transform.Find("SpecialBadge");
+            if (badge == null)
+            {
+                if (!special) return;
+                if (starSprite == null) { starSprite = ProceduralSprite(true); discSprite = ProceduralSprite(false); }
+                var disc = Image("SpecialBadge", card.transform, discSprite, new Color(0.91f, 0.77f, 0.32f));
+                disc.raycastTarget = false;
+                var rect = disc.rectTransform;
+                rect.anchorMin = rect.anchorMax = new Vector2(1, 1);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.anchoredPosition = new Vector2(-4, -4);
+                rect.sizeDelta = new Vector2(24, 24);
+                var star = Image("Star", disc.transform, starSprite, new Color(0.85f, 0.25f, 0.25f));
+                star.raycastTarget = false;
+                star.rectTransform.anchorMin = Vector2.zero; star.rectTransform.anchorMax = Vector2.one;
+                star.rectTransform.offsetMin = new Vector2(4, 4); star.rectTransform.offsetMax = new Vector2(-4, -4);
+                var ring = disc.gameObject.AddComponent<UnityEngine.UI.Outline>();
+                ring.effectColor = new Color(0.105f, 0.07f, 0.15f); ring.effectDistance = new Vector2(1.5f, -1.5f);
+                badge = disc.transform;
+            }
+            badge.gameObject.SetActive(special);
+            var glow = card.GetComponent<UnityEngine.UI.Outline>();
+            if (special && glow == null)
+            {
+                glow = card.gameObject.AddComponent<UnityEngine.UI.Outline>();
+                glow.effectColor = new Color(0.95f, 0.76f, 0.28f, 0.95f);
+                glow.effectDistance = new Vector2(3, 3);
+            }
+            if (glow != null) glow.enabled = special;
+        }
+
         private void UpdateFish(FishCardInstance[] own, int opponentCount)
         {
             own = own ?? Array.Empty<FishCardInstance>();
@@ -825,6 +899,7 @@ namespace CatFishSlap.Phase5
                 ownFish[i].sprite = FishArt(own[i].Type);
                 ownFish[i].color = ownFish[i].sprite == null ? new Color(0.18f, 0.50f, 0.48f) : Color.white;
                 var definition = FishDefinitionFor(own[i].Type);
+                SetSpecialMarker(ownFish[i], definition.Classification == FishClass.Special);
                 var name = string.IsNullOrWhiteSpace(own[i].DisplayName) ? definition.DisplayName : own[i].DisplayName;
                 var top = ownFish[i].transform.Find("FishNameBand/FishName").GetComponent<TextMeshProUGUI>();
                 top.text = name + "  " + own[i].EffectiveWeightKg + "kg";
