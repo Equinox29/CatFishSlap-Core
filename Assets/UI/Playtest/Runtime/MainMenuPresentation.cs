@@ -89,10 +89,10 @@ namespace CatFishSlap.Phase5
                 .onClick.AddListener(() => Show(Page.Options));
             CreateButton(home, "HowToPlayButton", "HOW TO PLAY", 48, DeepBlue, MutedAqua)
                 .onClick.AddListener(() => Show(Page.HowToPlay));
-            MoveButton("ExitButton", home, 34, new Color(0.17f, 0.27f, 0.34f),
+            MoveButton("ExitButton", home, 44, new Color(0.17f, 0.27f, 0.34f),
                 new Color(0.43f, 0.20f, 0.27f), "EXIT GAME");
             var exitText = home.Find("ExitButton").GetComponentInChildren<UnityEngine.UI.Text>(true);
-            if (exitText != null) exitText.fontSize = 17;
+            if (exitText != null) exitText.fontSize = 21;
 
             var bot = pages[(int)Page.Bot].transform;
             MoveLabel("BotHeading", bot, 42, "PLAYER VS BOT", 25, Gold);
@@ -220,7 +220,7 @@ namespace CatFishSlap.Phase5
             shell.sizeDelta = new Vector2(width, Mathf.Min(720f, size.y - margin * 2f));
             shell.anchoredPosition = new Vector2(margin, 0);
             // On short canvases (wide phones) shrink the logo so the home buttons, Exit included, stay inside the frame.
-            const float homeContentHeight = 344f; // buttons, heading and spacing on the home page
+            const float homeContentHeight = 354f; // buttons, heading and spacing on the home page
             var logoFit = Mathf.Clamp((shell.sizeDelta.y - 84f - homeContentHeight) / 242f, 0.55f, 1f);
             var logoWidth = Mathf.Min(width - 44f, 410f) * logoFit;
             logoViewport.anchorMin = logoViewport.anchorMax = new Vector2(0.5f, 1f);
