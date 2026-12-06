@@ -246,8 +246,10 @@ namespace CatFishSlap.Phase2
             }
             else if (current == RpsPhase.SlapResult && slapRound != null)
             {
-                TryContinueSlap(1, slapRound.Id);
-                TryContinueSlap(2, slapRound.Id);
+                // Read the id once: the first call can finish the Slap and clear slapRound.
+                var slapId = slapRound.Id;
+                TryContinueSlap(1, slapId);
+                TryContinueSlap(2, slapId);
             }
             else if (current == RpsPhase.RoundComplete && !pendingMatchComplete && score != null)
             {
