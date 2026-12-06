@@ -386,7 +386,9 @@ namespace CatFishSlap.Phase5
             leftArm.localRotation = Quaternion.Euler(0, 0, Z(leftArm) + 180f - lean);
             rightArm.localRotation = Quaternion.Euler(0, 0, Z(rightArm) + 180f + lean);
             // The fish is held head up, ready to chop down at the rival (side-on it hangs head down).
-            weapon.localRotation = Quaternion.Euler(0, 0, Z(weapon) + 360f + lean);
+            weapon.localRotation = Quaternion.Euler(0, 0, Z(weapon) + 180f + lean);
+            // Smaller so it reads as held in the paw, not as a second animal beside the cat.
+            weapon.localScale = Vector3.one * 0.6f;
         }
 
         private void RefreshMotionPreference()
@@ -477,15 +479,18 @@ namespace CatFishSlap.Phase5
             // head in draw order. Follow the actual paw tips after shoulder rotation.
             var rightPaw = rightArm.TransformPoint(new Vector3(0, -rightArm.rect.height * rightArm.pivot.y + 8, 0));
             var leftPaw = leftArm.TransformPoint(new Vector3(0, -leftArm.rect.height * leftArm.pivot.y + 8, 0));
-            weapon.anchoredPosition = motion.InverseTransformPoint(rightPaw);
             if (firstPerson)
             {
-                // The arm is flipped upright, so its paw is the top edge of the rect: hold the shield there.
+                // The arms are flipped upright, so each paw is the top edge of its rect: hold the shield and the fish there.
                 var corners = new Vector3[4];
                 leftArm.GetWorldCorners(corners);
                 System.Array.Sort(corners, (a, b) => b.y.CompareTo(a.y));
                 leftPaw = (corners[0] + corners[1]) * 0.5f;
+                rightArm.GetWorldCorners(corners);
+                System.Array.Sort(corners, (a, b) => b.y.CompareTo(a.y));
+                rightPaw = (corners[0] + corners[1]) * 0.5f;
             }
+            weapon.anchoredPosition = motion.InverseTransformPoint(rightPaw);
             shield.anchoredPosition = (Vector2)motion.InverseTransformPoint(leftPaw) - (firstPerson ? new Vector2(0, 14f) : Vector2.zero);
             shield.localRotation = firstPerson ? Quaternion.Euler(0, 0, Z(leftArm) - 180f) : leftArm.localRotation;
             if (heldDeck != null)

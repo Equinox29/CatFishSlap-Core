@@ -127,6 +127,46 @@ namespace CatFishSlap.Phase5.Editor
             Debug.Log("[CFS-R9] frames and gear assigned");
         }
 
+        // Sticker-wood set (R10), approved by Bryan 2026-12-06: thick ink outline, flat fills, hard shadow.
+        // Each R10 file takes the import settings of the sprite it replaces; originals and a DockTheme backup stay.
+        // Headless: -executeMethod CatFishSlap.Phase5.Editor.UiR4ArtInstaller.InstallStickerR10
+        [MenuItem("CatFishSlap/Playtest/Install R10 Sticker Wood")]
+        public static void InstallStickerR10()
+        {
+            var theme = AssetDatabase.LoadAssetAtPath<DockTheme>("Assets/Resources/DockTheme.asset");
+            if (theme == null) { Debug.LogError("[CFS-R10] DockTheme missing"); return; }
+            const string dir = "Assets/Art/UI/R10/";
+            Sprite Make(Sprite current, string file, float border)
+            {
+                var original = AssetDatabase.GetAssetPath(current);
+                if (string.IsNullOrEmpty(original)) return null;
+                return ImportLike(original, dir + file, border > 0f ? new Vector4(border, border, border, border) : (Vector4?)null);
+            }
+            var hud = Make(theme.hudPanel, "HudPanel_R10.png", 60);
+            var banner = Make(theme.phaseBanner, "PhaseBanner_R10.png", 60);
+            var notice = Make(theme.noticeSmall, "NoticeSmall_R10.png", 48);
+            var wood = Make(theme.woodButton, "WoodButton_R10.png", 56);
+            var action = Make(theme.actionButton, "ActionButton_R10.png", 56);
+            var danger = Make(theme.dangerButton, "DangerButton_R10.png", 56);
+            var tile = Make(theme.directionTile, "DirectionTile_R10.png", 60);
+            var menu = Make(theme.menuFrame, "MenuFrame_R10.png", 72);
+            var portrait = Make(theme.portraitFrame, "PortraitFrame_R10.png", 0);
+            var heart = Make(theme.healthHeart, "HeartFull_R10.png", 0);
+            var heartEmpty = Make(theme.heartEmpty, "HeartEmpty_R10.png", 0);
+            if (hud == null || banner == null || notice == null || wood == null || action == null || danger == null ||
+                tile == null || menu == null || portrait == null || heart == null || heartEmpty == null)
+            { Debug.LogError("[CFS-R10] a sprite is missing; theme unchanged"); return; }
+            theme.hudPanel = theme.thresholdPanel = theme.settingsPanel = hud;
+            theme.phaseBanner = banner;
+            theme.noticeSmall = notice;
+            theme.woodButton = wood; theme.actionButton = action; theme.dangerButton = danger;
+            theme.directionTile = tile; theme.menuFrame = menu; theme.portraitFrame = portrait;
+            theme.healthHeart = heart; theme.heartEmpty = heartEmpty;
+            EditorUtility.SetDirty(theme);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CFS-R10] sticker wood assigned");
+        }
+
         private static Sprite ImportLike(string originalPath, string newPath, Vector4? border)
         {
             var sprite = ImportLike(originalPath, newPath);

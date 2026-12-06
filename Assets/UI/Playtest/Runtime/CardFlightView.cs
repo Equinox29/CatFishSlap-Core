@@ -40,7 +40,7 @@ namespace CatFishSlap.Phase5
         }
 
         public void Fly(Sprite back, Sprite face, Vector2 from, Vector2 to,
-            Vector2 size, float delay = 0, Action completed = null)
+            Vector2 size, float delay = 0, Action completed = null, float duration = 0.47f)
         {
             Flight flight = null;
             foreach (var candidate in flights)
@@ -59,7 +59,7 @@ namespace CatFishSlap.Phase5
             flight.from = from;
             flight.to = to;
             flight.started = Time.unscaledTime;
-            flight.duration = 0.47f;
+            flight.duration = duration;
             flight.delay = delay;
             flight.completed = completed;
             flight.active = true;

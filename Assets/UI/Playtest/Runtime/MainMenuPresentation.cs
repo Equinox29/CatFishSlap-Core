@@ -56,6 +56,8 @@ namespace CatFishSlap.Phase5
             roundedSprite = MakeRoundedSprite();
             background = Image("UnderwaterBackground", menu, BackgroundSprite, Color.white).rectTransform;
             background.SetAsFirstSibling();
+            // Swimming fish, light caustics and bubbles over the painted water (honours Reduced Motion).
+            background.gameObject.AddComponent<PondFishShadows>();
             shell = Image("MenuShell", menu, DockUiStyle.MenuSprite, Color.white).rectTransform;
             DockUiStyle.Slice(shell.GetComponent<UnityEngine.UI.Image>(), DockUiStyle.MenuSprite, 22f);
             shell.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;

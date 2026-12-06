@@ -68,6 +68,8 @@ namespace CatFishSlap.Phase2
         private RpsPhase autoPhase = RpsPhase.WaitingForPlayers;
         private int autoTurn = -1, autoSlap = -1, autoRound = -1;
         private float autoAdvanceAt;
+        private float weightHoldUntil;
+        private const float FishRevealHoldSeconds = 3.2f;
         private readonly HashSet<ulong> readyPlayers = new HashSet<ulong>();
         private readonly System.Random random = new System.Random();
         private RpsCard[] hostHand;
@@ -206,6 +208,7 @@ namespace CatFishSlap.Phase2
             TickAutoAdvance();
             TickPondRefills(); // a picked card is replaced after its delay, even once picking has ended
             if (phase.Value == RpsPhase.FishPick) TickPondPick();
+            if (phase.Value == RpsPhase.WeightUpdate) TickWeightHold();
             if (enableSlap)
             {
                 if (phase.Value == RpsPhase.SlapPending) BeginSlap();
@@ -690,8 +693,15 @@ namespace CatFishSlap.Phase2
                 }
                 if (fishMatch.PendingPufferOwner != 0) return;
             }
+            // Hold on the revealed Fish so players can see where each card came from before the round moves on.
             phase.Value = RpsPhase.WeightUpdate;
             PublishFishState();
+            weightHoldUntil = Time.unscaledTime + FishRevealHoldSeconds;
+        }
+
+        private void TickWeightHold()
+        {
+            if (Time.unscaledTime < weightHoldUntil) return;
             phase.Value = RpsPhase.ThresholdCheck;
             var attacker = fishMatch.CheckThreshold(result.Value.Winner);
             PublishFishState();

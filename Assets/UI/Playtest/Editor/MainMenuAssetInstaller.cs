@@ -40,6 +40,20 @@ namespace CatFishSlap.Phase5.Editor
             Debug.Log("[CFS-MENU] R7 menu background assigned.");
         }
 
+        // Restores the original menu background (requested 2026-12-06; R7 looked AI generated).
+        // Headless: -executeMethod CatFishSlap.Phase5.Editor.MainMenuAssetInstaller.RestoreOriginalBackground
+        [MenuItem("CatFishSlap/Playtest/Restore Original Menu Background")]
+        public static void RestoreOriginalBackground()
+        {
+            var background = Import(Folder + "menu_background.png", false);
+            var library = AssetDatabase.LoadAssetAtPath<GameVisualLibrary>("Assets/Art/GameVisualLibrary.asset");
+            if (library == null) throw new System.InvalidOperationException("GameVisualLibrary is missing.");
+            library.backgrounds.mainMenu = background;
+            EditorUtility.SetDirty(library);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CFS-MENU] Original menu background assigned.");
+        }
+
         private static Sprite Import(string path, bool transparency)
         {
             AssetDatabase.ImportAsset(path);

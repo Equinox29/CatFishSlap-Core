@@ -576,6 +576,35 @@ namespace CatFishSlap.Phase5
 
         private Vector2 RootPoint(Transform target) => root.InverseTransformPoint(target.position);
 
+        // Caption plus a slow card flight so the player can follow who gave which Fish to whom.
+        private string captionText = string.Empty;
+        private float captionUntil;
+
+        private void AnnounceFishTransfer(string message)
+        {
+            var mine = NetworkManager.Singleton.IsHost ? 1 : 2;
+            var recipient = 0;
+            string caption = null;
+            if (message.Contains("Pufferfish: Player "))
+            {
+                recipient = message[message.IndexOf("Pufferfish: Player ", System.StringComparison.Ordinal) + 19] - '0';
+                caption = recipient == mine ? "PUFFERFISH!\nIt lands on YOU: -1 HP" : "PUFFERFISH!\nIt lands on your rival: -1 HP";
+            }
+            else if (message.Contains("stole one Fish from Player "))
+            {
+                var at = message.IndexOf("Player ", System.StringComparison.Ordinal) + 7;
+                var thief = message[at] - '0';
+                recipient = thief;
+                caption = thief == mine ? "WILD SNAKE!\nYou stole a Fish from your rival" : "WILD SNAKE!\nYour rival stole one of your Fish";
+            }
+            if (caption == null || recipient == 0) return;
+            captionText = caption;
+            captionUntil = Time.unscaledTime + 3.0f;
+            var target = RootPoint(recipient == mine ? playerHudPanel : opponentHudPanel);
+            var source = RootPoint(recipient == mine ? opponentHudPanel : playerHudPanel);
+            cardFlights.Fly(library.fishCards.cardBack, null, source, target, new Vector2(68, 95), 0.4f, null, 1.8f);
+        }
+
         private void UpdateFishEffects()
         {
             var packet = match.LocalFish;
@@ -599,6 +628,7 @@ namespace CatFishSlap.Phase5
             if (shownFishEventSerial == match.LastFishEventSerial) return;
             shownFishEventSerial = match.LastFishEventSerial;
             if (string.IsNullOrEmpty(message)) return;
+            AnnounceFishTransfer(message);
             if (message.Contains("Pufferfish:"))
                 fishBurst.Trigger(new Color(0.55f, 0.94f, 1f), Vector2.zero, 120);
             else if (message.Contains("restored 1 HP") || message.Contains("gained 2kg at full HP"))
@@ -1006,6 +1036,18 @@ namespace CatFishSlap.Phase5
                 button.transition = Selectable.Transition.None;
                 image.gameObject.AddComponent<CardHover>();
                 image.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0.12f, 0.2f, 0.55f);
+                // Water covers the lower part of the card so it reads as half-submerged; a pale waterline sits on top.
+                var water = Image("Water", image.transform, null, new Color(0.10f, 0.40f, 0.58f, 0.62f));
+                water.raycastTarget = false;
+                var waterRect = water.rectTransform;
+                waterRect.anchorMin = new Vector2(0f, 0f); waterRect.anchorMax = new Vector2(1f, 0.40f);
+                waterRect.offsetMin = waterRect.offsetMax = Vector2.zero;
+                var line = Image("Waterline", water.transform, null, new Color(0.86f, 0.98f, 1f, 0.75f));
+                line.raycastTarget = false;
+                var lineRect = line.rectTransform;
+                lineRect.anchorMin = new Vector2(0f, 1f); lineRect.anchorMax = new Vector2(1f, 1f);
+                lineRect.pivot = new Vector2(0.5f, 0.5f);
+                lineRect.offsetMin = new Vector2(-3f, -1.5f); lineRect.offsetMax = new Vector2(3f, 1.5f);
                 button.onClick.AddListener(() =>
                 {
                     lastPickedSlot = slot;
@@ -1089,6 +1131,9 @@ namespace CatFishSlap.Phase5
                 rect.localRotation = Quaternion.Euler(0, 0, tilt);
                 var tint = hover ? new Color(1f, 1f, 1f) : new Color(0.70f, 0.90f, 0.97f);
                 card.GetComponent<Image>().color = new Color(tint.r, tint.g, tint.b, ease * 0.94f);
+                var waterImage = card.transform.Find("Water").GetComponent<Image>();
+                waterImage.color = new Color(0.10f, 0.40f, 0.58f, 0.62f * ease);
+                waterImage.transform.Find("Waterline").GetComponent<Image>().color = new Color(0.86f, 0.98f, 1f, 0.75f * ease);
                 var shadowRect = pondShadows[i].rectTransform;
                 shadowRect.anchorMin = shadowRect.anchorMax = new Vector2(0.5f, 0.5f);
                 shadowRect.anchoredPosition = position + new Vector2(width * 0.30f, -height * 0.42f);
@@ -1457,6 +1502,7 @@ namespace CatFishSlap.Phase5
 
         private string BoardEvent()
         {
+            if (Time.unscaledTime < captionUntil) return captionText;
             if (match.Phase == RpsPhase.RPSResult && match.Result.Resolved)
             {
                 // Announce the winner only once both cards have flipped over.

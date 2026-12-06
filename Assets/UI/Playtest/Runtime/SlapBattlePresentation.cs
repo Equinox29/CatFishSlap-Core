@@ -364,7 +364,7 @@ namespace CatFishSlap.Phase5
             {
                 if (knockoutStarted < 0) knockoutStarted = Time.unscaledTime;
                 feedback.text = "KO!";
-                feedback.color = new Color(1, 0.76f, 0.28f);
+                feedback.color = new Color(0.62f, 0.30f, 0.02f);
                 var flash = 0.22f * (1 - Mathf.Clamp01((Time.unscaledTime - knockoutStarted) / 0.7f));
                 burst.color = new Color(1, 0.7f, 0.2f, flash);
             }
@@ -376,7 +376,7 @@ namespace CatFishSlap.Phase5
                 roundBanner = true;
                 var won = state.RoundWinner == local;
                 feedback.text = won ? "ROUND WON!" : "ROUND LOST";
-                feedback.color = won ? new Color(0.55f, 1f, 0.82f) : new Color(1f, 0.55f, 0.46f);
+                feedback.color = won ? new Color(0.05f, 0.40f, 0.26f) : new Color(0.66f, 0.15f, 0.10f);
             }
             if ((phase == RpsPhase.RoundComplete || phase == RpsPhase.MatchComplete) &&
                 state.RoundWinner != 0 && strikes.Count == 0 && Time.unscaledTime >= nextPoseAt)
@@ -409,7 +409,7 @@ namespace CatFishSlap.Phase5
             for (var bit = 0; bit < 3; bit++) if ((state.Slap.HitMask & (1 << bit)) != 0) hits++;
             StartCoroutine(StrikeEffects(hit, defender == localCat, state.Slap.SlapId, hit && hits > 0 ? state.Slap.Damage / hits : 0));
             feedback.text = hit ? "HIT!" : glance ? "GLANCE" : "BLOCK!";
-            feedback.color = hit ? new Color(1, 0.74f, 0.29f) : new Color(0.55f, 1, 0.95f);
+            feedback.color = hit ? new Color(0.66f, 0.15f, 0.10f) : new Color(0.05f, 0.34f, 0.32f);
             burst.color = hit ? new Color(1, 0.76f, 0.19f, 0.35f) :
                 new Color(0.43f, 0.93f, 1, 0.27f);
             feedbackUntil = Time.unscaledTime + 1.05f;
@@ -574,6 +574,9 @@ namespace CatFishSlap.Phase5
                 Mathf.Min(350, width * 0.39f), 32);
             Place((RectTransform)timer.transform, 0, top - 172, 240, 36);
             Place((RectTransform)strike.transform, 0, top - 240, 240, 34);
+            // Result banner sits beside the cat (right of centre), clear of its face and the swinging fish.
+            Place(feedbackPanel.rectTransform, width * 0.27f, top - 262, 240, 56);
+            Place((RectTransform)feedback.transform, width * 0.27f, top - 262, 240, 56);
             Place(content.Find("PatternPreview") as RectTransform, 0, top - 276,
                 Mathf.Min(350, width * 0.39f), 30);
             var controlY = -height * 0.25f;

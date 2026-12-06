@@ -35,3 +35,20 @@ Check Claude and Codex usage before handing out a batch (Codex was 60% 5h / 87% 
 - Codex art, in parallel: items 3, 4.
 - APK track (new 2026-12-06): items 15, 16, 17; item 15 needs Bryan's OK for the download and blocks the rest.
 - Waiting on Bryan: items 7, 13, 15.
+
+## Round 2: playability and real-art pass (added 2026-12-06, from Bryan's playtest)
+
+Rules from Bryan: do NOT replace the RPS/Fish card art or the logo; everything else may change. Nothing AI-looking: one consistent hand-made style. **Consult Bryan before any new asset goes into the game** (show it first, add after his OK). Watch every screen for overlaps (text/cards, cards/buttons).
+
+Findings (checked, not guessed): after a fish pick the draw, resolution, weight update and next turn all log within about 0.7 s, so special-fish effects (Pufferfish, Golden Glow, Ink Spray, Whale tail splash, Wild Snake steal) are over before a player can read them. Common and Special fish share one card look. Result beats are `RpsResultSeconds` 3.1 s, `SlapResultSeconds` 2.6 s, round complete 5.2 s, all auto-advancing with no way to slow them. The earlier menu background is `Assets/Art/UI/Menu/menu_background.png` (flat blue, bubbles, rod silhouette); the current one is `menu_background_R7.png`.
+
+| # | Stage | Item | Size | Owner | Depends | Done when | Status |
+|---|---|---|---|---|---|---|---|
+| 18 | Pacing | Slow the fish reveal and make each step readable: show the drawn fish, a one-line "what it does" caption, then the weight change, with a Continue or hold-to-read beat; longer beats for RPS result and Slap steps | medium | Claude | Decided: Claude designs it. Cards visibly travel from their source (pond slot, rival's pile, rival's hand) to the receiver with a trail, a caption names who gave what, and every beat is slow enough to follow | A player can read every step without prior knowledge; timings are constants in one place | todo |
+| 19 | Fish cards | Make Special fish look and read differently from Common (frame, glow, effect icon, name plate) without changing the card art itself | medium | Bryan (look) + Claude | 18 | A Special fish is recognisable at a glance in the pond and in the reveal | todo |
+| 20 | Pond | Half-submerge pond cards: waterline mask, ripple ring, gentle bob, wet tint on the lower half | medium | Claude | none | Cards look partly under water at 940x800 and 1920x1080 and on the phone layout; still tappable | todo |
+| 21 | Menu | Restore `menu_background.png`; add fish silhouettes swimming, bubbles rising, light rays moving | medium | Claude | Bryan OKs the effect list | Old background is live; motion runs smoothly and respects Reduced Motion | todo |
+| 22 | Art | New consistent, hand-made-looking set for UI frames, buttons, board, backgrounds (not cards, not logo); one style guide first | large | Decided: drawn in code, plus themed packs where they match; no plain flat shapes, no over-rendered look. Claude proposes, Bryan approves each piece | Style chosen 2026-12-06: sticker-cartoon wood (A+C): thick dark-ink outline, flat bright fills, hard offset shadow, planks and brass drawn in that language. Sample scene approved 2026-12-06. Backgrounds: do not change any in-game background without Bryan's approval of the replacement (menu background is the one exception: restore the old `menu_background.png` as he asked). Each new asset is shown first | Style guide agreed; assets shown to Bryan before install | todo |
+| 23 | HUD | Redesign both player status bars (not plain), anchored to the screen corners on desktop and mobile | medium | Claude | 22 (style) | Both bars sit in their corners at every size, including the wide phone canvas | todo |
+| 24 | Slap | Fix the held item during attack: it floats and the cat is not holding it; attach it to the paw through the whole swing | medium | Claude | none | Capture of every attack move shows the item in the paw | todo |
+| 25 | QA | Sweep every phase at 940x800, 1280x720, 1920x1080 and the wide phone canvas for overlaps; fix each | medium | `tester` + Claude | 18-24 | Capture set with no text/card/button overlap | todo |

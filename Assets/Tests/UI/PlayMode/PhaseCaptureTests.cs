@@ -116,6 +116,27 @@ namespace CatFishSlap.Phase5.Tests
             Assert.That(captured.Count, Is.GreaterThan(3));
         }
 
+        // Menu screenshots (two moments, so the swimming fish are visible moving).
+        [UnityTest, Explicit("Dev capture tool")]
+        public IEnumerator CaptureMainMenu()
+        {
+            var width = int.Parse(System.Environment.GetEnvironmentVariable("CFS_CAPTURE_W") ?? "1280");
+            var height = int.Parse(System.Environment.GetEnvironmentVariable("CFS_CAPTURE_H") ?? "720");
+            var dir = System.Environment.GetEnvironmentVariable("CFS_CAPTURE_DIR") ??
+                "C:/Projects/CatFishSlap/Logs/Captures/default";
+            Directory.CreateDirectory(dir);
+            Screen.SetResolution(width, height, false);
+            for (var shot = 1; shot <= 2; shot++)
+            {
+                var until = Time.realtimeSinceStartup + (shot == 1 ? 2f : 5f);
+                while (Time.realtimeSinceStartup < until) yield return null;
+                yield return new WaitForEndOfFrame();
+                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(dir + "/menu-" + shot + ".png", tex.EncodeToPNG());
+                Object.Destroy(tex);
+            }
+        }
+
         // Plays a whole bot match (no per-phase shots) and captures the final result screen.
         [UnityTest, Explicit("Dev capture tool")]
         public IEnumerator CaptureFinalMatchResult()
