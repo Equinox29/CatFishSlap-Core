@@ -420,7 +420,7 @@ namespace CatFishSlap.Phase5
             else if (match.Phase == RpsPhase.BuffDecision ||
                      (match.Phase == RpsPhase.FishResolution && fish.PendingPufferOwner != 0))
             {
-                actionBar.anchoredPosition = new Vector2(0, -canvas.rect.height * 0.12f);
+                actionBar.anchoredPosition = new Vector2(0, -canvas.rect.height * 0.13f);
                 actionBar.sizeDelta = new Vector2(Mathf.Min(360, canvas.rect.width * 0.38f), 46);
             }
             else
@@ -1004,8 +1004,8 @@ namespace CatFishSlap.Phase5
             collectionRect.sizeDelta = new Vector2(146, 36);
             collectionRect.anchoredPosition = new Vector2(10, 125);
             // The reveal is the key moment of a turn: nearly twice the old 76 x 106 size.
-            LayoutReveal(ownReveal, -74, height * 0.025f);
-            LayoutReveal(otherReveal, 74, height * 0.025f);
+            LayoutReveal(ownReveal, -74, height * 0.085f);
+            LayoutReveal(otherReveal, 74, height * 0.085f);
             var fishDeckRect = (RectTransform)root.Find("FishDeck");
             fishDeckRect.anchorMin = fishDeckRect.anchorMax = new Vector2(0.24f, 0.51f);
             fishDeckRect.pivot = new Vector2(0.5f, 0.5f);
