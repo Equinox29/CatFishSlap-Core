@@ -33,6 +33,7 @@ namespace CatFishSlap.Phase5
         private TextMeshProUGUI lowerHud;
         // HUD stat rows (icon + number). Null when the theme has no icons; the old text is used then.
         private TextMeshProUGUI upperWins, upperFish, lowerWins, lowerFish;
+        private RectTransform upperFill, lowerFill;
         private UnityEngine.UI.Text phaseLabel;
         private UnityEngine.UI.Text eventLabel;
         private UnityEngine.UI.Image phaseBackdrop, eventBackdrop;
@@ -170,8 +171,10 @@ namespace CatFishSlap.Phase5
                     nameRect.offsetMin = new Vector2(nameRect.offsetMin.x, 0);
                     nameRect.offsetMax = new Vector2(-18, -6);
                 }
-                CreateHudStats(opponentHudPanel, 76, out upperWins, out upperFish);
-                CreateHudStats(playerHudPanel, 20, out lowerWins, out lowerFish);
+                CreateHudStats(opponentHudPanel, 76, out upperWins, out upperFish, out upperFill);
+                CreateHudStats(playerHudPanel, 20, out lowerWins, out lowerFish, out lowerFill);
+                CreateNameTab(opponentHudPanel, upperHud, true);
+                CreateNameTab(playerHudPanel, lowerHud, false);
             }            CreateMeters();
             ownHearts = DockHealthRow.Create(playerHudPanel, new Vector2(20, 5));
             rivalHearts = DockHealthRow.Create(opponentHudPanel, new Vector2(78, 5));
@@ -374,6 +377,8 @@ namespace CatFishSlap.Phase5
                 upperHud.text = opponentName + (otherInk > 0 ? "   INK -" + otherInk + "s" : "");
                 upperWins.text = otherWins.ToString();
                 upperFish.text = otherKg + "/" + match.FishThresholdKg + " kg";
+                SetGauge(upperFill, otherKg, match.FishThresholdKg);
+                SetGauge(lowerFill, mineKg, match.FishThresholdKg);
                 lowerHud.text = "YOU" + (mineInk > 0 ? "   INK -" + mineInk + "s" : "");
                 lowerWins.text = mineWins.ToString();
                 lowerFish.text = mineKg + "/" + match.FishThresholdKg + " kg";
@@ -1326,18 +1331,60 @@ namespace CatFishSlap.Phase5
             rect.anchoredPosition = new Vector2(x, y);
         }
 
-        private void CreateHudStats(RectTransform panel, float left, out TextMeshProUGUI wins, out TextMeshProUGUI fish)
+        // Cream name tab: the opponent's hangs below the top-right bar, yours sits above the bottom-left bar.
+        private void CreateNameTab(RectTransform panel, TextMeshProUGUI label, bool below)
+        {
+            var tab = Image("NameTab", panel, null, Color.white);
+            DockUiStyle.Notice(tab);
+            tab.raycastTarget = false;
+            var rect = tab.rectTransform;
+            // Right-aligned so it never sits over the Hide Fish / Leave buttons on the left.
+            rect.anchorMin = rect.anchorMax = new Vector2(1, below ? 0 : 1);
+            rect.pivot = new Vector2(1, below ? 1 : 0);
+            rect.anchoredPosition = new Vector2(-14, below ? 12 : -12);
+            rect.sizeDelta = new Vector2(120, 40);
+            var text = (RectTransform)label.transform;
+            text.SetParent(rect, false);
+            text.anchorMin = Vector2.zero; text.anchorMax = Vector2.one;
+            text.offsetMin = new Vector2(6, 1); text.offsetMax = new Vector2(-6, -1);
+            label.alignment = TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 10; label.fontSizeMax = 20;
+            label.color = new Color(0.11f, 0.07f, 0.15f);
+            label.raycastTarget = false;
+        }
+
+        private void CreateHudStats(RectTransform panel, float left, out TextMeshProUGUI wins, out TextMeshProUGUI fish, out RectTransform fill)
         {
             var theme = DockUiStyle.Theme;
             var row = Rect("HudStats", panel);
-            row.anchorMin = new Vector2(0, 0.31f);
-            row.anchorMax = new Vector2(1, 0.62f);
+            row.anchorMin = new Vector2(0, 0.38f);
+            row.anchorMax = new Vector2(1, 0.90f);
             row.offsetMin = new Vector2(left, 0);
             row.offsetMax = new Vector2(-14, 0);
             StatIcon(row, "TrophyIcon", theme.iconTrophy, 0f, 0.11f);
             wins = StatText(row, "WinsText", 0.12f, 0.30f);
+            // Weight gauge: dark track with an amber fill that grows toward the threshold.
+            var track = Image("WeightTrack", row, null, new Color(0.20f, 0.15f, 0.18f));
+            track.raycastTarget = false;
+            track.rectTransform.anchorMin = new Vector2(0.36f, 0.08f);
+            track.rectTransform.anchorMax = new Vector2(1f, 0.92f);
+            track.rectTransform.offsetMin = track.rectTransform.offsetMax = Vector2.zero;
+            var trackOutline = track.gameObject.AddComponent<Outline>();
+            trackOutline.effectColor = new Color(0.105f, 0.07f, 0.15f); trackOutline.effectDistance = new Vector2(2, -2);
+            var fillImage = Image("WeightFill", track.transform, null, new Color(0.91f, 0.64f, 0.23f));
+            fillImage.raycastTarget = false;
+            fill = fillImage.rectTransform;
+            fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(0f, 1f);
+            fill.offsetMin = fill.offsetMax = Vector2.zero;
             StatIcon(row, "FishIcon", theme.iconFish, 0.34f, 0.47f);
             fish = StatText(row, "FishText", 0.48f, 1f);
+        }
+
+        private static void SetGauge(RectTransform fill, int kg, int threshold)
+        {
+            if (fill == null) return;
+            fill.anchorMax = new Vector2(Mathf.Clamp01(threshold <= 0 ? 0f : (float)kg / threshold), 1f);
         }
 
         private Image StatIcon(RectTransform row, string name, Sprite sprite, float x0, float x1)
