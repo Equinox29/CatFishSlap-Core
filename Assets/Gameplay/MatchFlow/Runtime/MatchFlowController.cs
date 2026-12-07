@@ -121,8 +121,8 @@ namespace CatFishSlap.Phase2
         };
         public string LastFishEvent => lastFishEvent;
         public int LastFishEventSerial => lastFishEventSerial;
-        public int FishMaxHp => fishConfig == null ? 3 : fishConfig.maxHp;
-        public int FishThresholdKg => fishConfig == null ? 15 : fishConfig.slapThresholdKg;
+        public int FishMaxHp => fishConfig == null ? 5 : fishConfig.maxHp;
+        public int FishThresholdKg => fishConfig == null ? 30 : fishConfig.slapThresholdKg;
         public int FishInkPenaltySeconds => fishConfig == null ? 3 : fishConfig.inkTimePenaltySeconds;
         public FishDefinition[] FishDefinitions => fishConfig == null ?
             FishDeckConfig.TemporaryDefaults() : fishConfig.Definitions;

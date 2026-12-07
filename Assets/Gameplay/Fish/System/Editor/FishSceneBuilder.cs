@@ -62,9 +62,9 @@ namespace CatFishSlap.Phase3.Editor
             layout.childForceExpandHeight = false;
 
             var identity = Text(fishPanel.transform, "FishIdentity", "Player 1 | Host", 19, 28);
-            var p1 = Text(fishPanel.transform, "Player1Fish", "Player 1  0/15kg | HP 3/3", 17, 28);
+            var p1 = Text(fishPanel.transform, "Player1Fish", "Player 1  0/30kg | HP 5/5", 17, 28);
             var p1Fill = Progress(fishPanel.transform, "Player1Progress", new Color(0.14f, 0.68f, 0.52f));
-            var p2 = Text(fishPanel.transform, "Player2Fish", "Player 2  0/15kg | HP 3/3", 17, 28);
+            var p2 = Text(fishPanel.transform, "Player2Fish", "Player 2  0/30kg | HP 5/5", 17, 28);
             var p2Fill = Progress(fishPanel.transform, "Player2Progress", new Color(0.91f, 0.62f, 0.25f));
             var collection = Collection(fishPanel.transform);
             var opponent = Text(fishPanel.transform, "OpponentFish", "Opponent Fish: 0 hidden", 16, 28);

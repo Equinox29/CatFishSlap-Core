@@ -150,7 +150,7 @@ namespace CatFishSlap.Phase5
             AddHeading(guide, "HOW TO PLAY", 25, 42);
             AddHeading(guide, "1  Choose an RPS card. The winner picks Fish first.", 18, 58);
             AddHeading(guide, "2  Pick a face-down Fish from the pond. Every spot refills.", 18, 70);
-            AddHeading(guide, "3  At 15 kg, pick three Slap moves and lock them.", 18, 70);
+            AddHeading(guide, "3  At 30 kg, pick three Slap moves and lock them.", 18, 70);
             MakeBack(guide);
 
             ready = true;

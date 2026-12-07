@@ -4,22 +4,32 @@ namespace CatFishSlap.Phase5
 {
     public sealed class DockHealthRow : MonoBehaviour
     {
-        private readonly Image[] hearts = new Image[3];
+        private readonly Image[] hearts = new Image[5];
         public void Initialize(Transform parent, Vector2 position)
         {
             transform.SetParent(parent, false);
             var row = (RectTransform)transform;
             row.anchorMin = row.anchorMax = Vector2.zero;
-            row.pivot = Vector2.zero; row.anchoredPosition = position; row.sizeDelta = new Vector2(90, 24);
-            for (var i=0; i<3; i++)
+            row.pivot = Vector2.zero; row.anchoredPosition = position; row.sizeDelta = new Vector2(120, 24);
+            for (var i=0; i<hearts.Length; i++)
             {
                 var node = new GameObject("Heart" + i, typeof(RectTransform), typeof(Image));
                 node.transform.SetParent(row, false);
                 var image = node.GetComponent<Image>();
                 image.sprite = DockUiStyle.Theme.healthHeart; image.preserveAspect = true; image.raycastTarget = false;
                 image.rectTransform.anchorMin = image.rectTransform.anchorMax = new Vector2(0, 0.5f);
-                image.rectTransform.anchoredPosition = new Vector2(13 + i * 28, 0);
-                image.rectTransform.sizeDelta = new Vector2(30,30); hearts[i] = image;
+                image.rectTransform.anchoredPosition = new Vector2(11 + i * 23, 0);
+                image.rectTransform.sizeDelta = new Vector2(26,26); hearts[i] = image;
+            }
+        }
+        // Squeeze the hearts so the row never runs under the wins coin on narrow panels.
+        public void FitWidth(float available)
+        {
+            var pitch = Mathf.Clamp(available / hearts.Length, 12f, 23f);
+            for (var i = 0; i < hearts.Length; i++) if (hearts[i] != null)
+            {
+                hearts[i].rectTransform.anchoredPosition = new Vector2(pitch * 0.5f + i * pitch, 0);
+                hearts[i].rectTransform.sizeDelta = new Vector2(pitch + 3f, pitch + 3f);
             }
         }
         public void SetHealth(int hp)

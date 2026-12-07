@@ -1055,6 +1055,9 @@ namespace CatFishSlap.Phase5
             }
             PositionCorner(opponentHudPanel, 1, 1, -10, -22, Mathf.Min(300, width * 0.32f), 108);
             PositionCorner(playerHudPanel, 0, 0, 44, 10, Mathf.Min(300, width * 0.32f), 108);
+            var heartRoom = Mathf.Min(300, width * 0.32f) - 56f - 52f;
+            ownHearts.FitWidth(heartRoom);
+            rivalHearts.FitWidth(heartRoom);
             meterPanel.anchorMin = meterPanel.anchorMax = new Vector2(0, 0.5f);
             meterPanel.pivot = new Vector2(0, 0.5f);
             meterPanel.anchoredPosition = new Vector2(10, 0);

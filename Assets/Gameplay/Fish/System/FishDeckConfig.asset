@@ -67,6 +67,6 @@ MonoBehaviour:
     BaseWeightKg: 0
     Effect: 5
     DrawWeight: 1
-  maxHp: 3
-  slapThresholdKg: 15
+  maxHp: 5
+  slapThresholdKg: 30
   inkTimePenaltySeconds: 3

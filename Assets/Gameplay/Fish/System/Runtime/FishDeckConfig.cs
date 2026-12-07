@@ -35,8 +35,8 @@ namespace CatFishSlap.Phase3
     public sealed class FishDeckConfig : ScriptableObject
     {
         [SerializeField] private FishDefinition[] definitions = TemporaryDefaults();
-        [Min(1)] public int maxHp = 3;
-        [Min(1)] public int slapThresholdKg = 15;
+        [Min(1)] public int maxHp = 5;
+        [Min(1)] public int slapThresholdKg = 30;
         [Min(0)] public int inkTimePenaltySeconds = 3;
 
         public FishDefinition[] Definitions => (FishDefinition[])definitions.Clone();

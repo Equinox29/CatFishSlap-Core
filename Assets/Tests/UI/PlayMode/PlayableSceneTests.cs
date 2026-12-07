@@ -764,8 +764,8 @@ namespace CatFishSlap.Phase5.Tests
             Assert.That(session.Find("RpsTurn").GetComponent<Text>().text,
                 Is.EqualTo("Match starts when both players connect"));
             var fish = canvas.transform.Find("FishPanel");
-            Assert.That(fish.Find("Player1Fish").GetComponent<Text>().text, Does.Contain("HP 3/3"));
-            Assert.That(fish.Find("Player2Fish").GetComponent<Text>().text, Does.Contain("HP 3/3"));
+            Assert.That(fish.Find("Player1Fish").GetComponent<Text>().text, Does.Contain("HP 5/5"));
+            Assert.That(fish.Find("Player2Fish").GetComponent<Text>().text, Does.Contain("HP 5/5"));
             Click(canvas.transform.Find("GameplayBoard/DisconnectButton").GetComponent<Button>());
             for (var frame = 0; frame < 120 && !menu.gameObject.activeSelf; frame++) yield return null;
             Assert.That(menu.gameObject.activeSelf, Is.True);
@@ -774,7 +774,7 @@ namespace CatFishSlap.Phase5.Tests
             Assert.That(Object.FindFirstObjectByType<SessionController>(), Is.Not.Null);
         }
 
-        [UnityTest]
+        [UnityTest, Timeout(900000)] // a 30 kg threshold makes a bot match about twice as long
         public IEnumerator BotMatchCompletesAndCanRestartWithoutSecondClient()
         {
             var canvas = Object.FindFirstObjectByType<Canvas>();

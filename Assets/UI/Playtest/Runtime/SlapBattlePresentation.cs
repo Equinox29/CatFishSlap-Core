@@ -584,6 +584,9 @@ namespace CatFishSlap.Phase5
             var barWidth = Mathf.Max(200f, Mathf.Min(290f, 2f * (side - infoHalf - 6f)));
             Place(hpPanel1.rectTransform, -side, top - 172, barWidth, 100);
             Place(hpPanel2.rectTransform, side, top - 172, barWidth, 100);
+            var heartRoom = barWidth - 88f - 52f;
+            hearts1.FitWidth(heartRoom);
+            hearts2.FitWidth(heartRoom);
             Place((RectTransform)hp1.transform, -side, top - 144, 155, 30);
             Place((RectTransform)hp2.transform, side, top - 144, 155, 30);
             Place(infoPanel.rectTransform, 0, top - 158,

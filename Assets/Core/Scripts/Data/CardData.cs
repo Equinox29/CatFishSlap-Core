@@ -32,7 +32,7 @@ namespace CatFishSlap.Cards
         public DeckType deckType = DeckType.FishCard;
 
         [Header("Fish Deck Properties")]
-        [Tooltip("Weight in kg toward the 15kg Slap Round milestone.")]
+        [Tooltip("Weight in kg toward the 30kg Slap Round milestone.")]
         [Range(0f, 15f)] public float fishWeight = 0.0f;
         public bool hasEffect = false;
 
