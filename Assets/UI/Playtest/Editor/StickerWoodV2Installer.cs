@@ -40,6 +40,7 @@ namespace CatFishSlap.Phase5.Editor
             theme.menuFrame = Load("panel-menu");
             theme.sliderTrack = Load("bar-track");
             theme.sliderFill = Load("bar-fill");
+            theme.settingsGear = Load("btn-round-gear");
             EditorUtility.SetDirty(theme);
             AssetDatabase.SaveAssets();
             Debug.Log("[CFS-V2] Sticker wood v2 buttons and panels imported and assigned.");

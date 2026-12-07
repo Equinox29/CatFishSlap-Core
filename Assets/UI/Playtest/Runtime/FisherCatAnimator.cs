@@ -393,8 +393,10 @@ namespace CatFishSlap.Phase5
             // The fish is held head up, ready to chop down at the rival (side-on it hangs head down).
             // Guard: the swing may tilt the fish up to about horizontal, never down at the floor; a pose that would
             // turn it upside down (more than 110 degrees off) goes back to the held-up rest position.
-            var restZ = 90f + lean;
-            var offset = Mathf.DeltaAngle(restZ, Z(weapon) + 180f + lean);
+            // The fish art has its head up-left and the grip at the tail, so a Z of about -62 holds it like a sword:
+            // tail in the paw, head up and leaning slightly outward so it clears the rival's face.
+            var restZ = -62f;
+            var offset = Mathf.DeltaAngle(-90f, Z(weapon));
             offset = Mathf.Abs(offset) > 110f ? 0f : Mathf.Clamp(offset, -75f, 75f);
             weapon.localRotation = Quaternion.Euler(0, 0, restZ + offset);
             // Smaller so it reads as held in the paw, not as a second animal beside the cat.

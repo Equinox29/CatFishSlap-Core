@@ -20,6 +20,8 @@ namespace CatFishSlap.Phase5
         private RectTransform menu;
         private RectTransform background;
         private RectTransform shell;
+        private InputField addressField;
+        private float keyboardLift;
         private RectTransform logoViewport;
         private RectTransform logoImage;
         private RectTransform content;
@@ -113,7 +115,9 @@ namespace CatFishSlap.Phase5
             var address = Required("IPAddress");
             address.SetParent(multiplayer, false);
             SetHeight(address, 44);
-            StyleInput(address.GetComponent<InputField>());
+            addressField = address.GetComponent<InputField>();
+            addressField.shouldHideMobileInput = true; // type in the game's own field, not a keyboard-covering bar
+            StyleInput(addressField);
             MoveButton("HostButton", multiplayer, 48, BrightAqua, HoverAqua, "HOST GAME");
             MoveButton("JoinButton", multiplayer, 48, DeepBlue, MutedAqua, "JOIN GAME");
             MoveLabel("ConnectionStatus", multiplayer, 24, null, 17,
@@ -166,10 +170,34 @@ namespace CatFishSlap.Phase5
             if (ready) Show(Page.Home, true);
         }
 
+        // On phones the on-screen keyboard covers the lower part of the screen; slide the menu card up
+        // so the IP field and the Join button stay visible while typing.
+        private void LiftAboveKeyboard()
+        {
+            var target = 0f;
+            if (addressField != null && addressField.isFocused && TouchScreenKeyboard.visible)
+            {
+                var keyboardPx = TouchScreenKeyboard.area.height;
+                keyboardPx = Mathf.Max(keyboardPx, Screen.height * 0.64f); // area can under-report on some keyboards
+                var corners = new Vector3[4];
+                ((RectTransform)addressField.transform).GetWorldCorners(corners);
+                var canvas = menu.GetComponentInParent<Canvas>();
+                var scale = canvas != null ? Mathf.Max(0.01f, canvas.scaleFactor) : 1f;
+                var cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+                var fieldBottomPx = RectTransformUtility.WorldToScreenPoint(cam, corners[0]).y - keyboardLift * scale;
+                target = Mathf.Max(0f, (keyboardPx + 70f - fieldBottomPx) / scale);
+                target = Mathf.Min(target, menu.rect.height * 0.5f);
+            }
+            if (Mathf.Abs(target - keyboardLift) < 0.5f && target == 0f && keyboardLift == 0f) return;
+            keyboardLift = Mathf.MoveTowards(keyboardLift, target, 2400f * Time.unscaledDeltaTime);
+            shell.anchoredPosition = new Vector2(shell.anchoredPosition.x, keyboardLift);
+        }
+
         private void Update()
         {
             if (!ready) return;
             if (menu.rect.size != lastSize) Layout(menu.rect.size);
+            LiftAboveKeyboard();
             logoTime += Time.unscaledDeltaTime;
             var still = PlayerPrefs.GetInt("CFS_ReducedMotion", 0) == 1;
             var entrance = still ? 1f : Mathf.Clamp01(logoTime / 0.55f);
