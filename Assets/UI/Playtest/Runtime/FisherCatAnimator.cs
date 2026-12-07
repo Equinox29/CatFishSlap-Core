@@ -280,10 +280,15 @@ namespace CatFishSlap.Phase5
                     }
                     else root.anchoredPosition = groundAnchor + new Vector2(toward * (-7 * windup + 51 * lunge * recover) * amp, 0);
                     motion.localRotation = Quaternion.Euler(0, 0, -4 * windup + 7 * lunge * recover);
-                    rightArm.localRotation = Quaternion.Euler(0, 0,
-                        44f * Side * windup - 103f * Side * lunge * recover);
+                    // Your own held fish keeps a shorter arc: it stays in front of you like a swung sword and never
+                    // ends up pointing down at the floor.
+                    var arc = firstPerson ? 0.55f : 1f;
+                    // First person: the arm and fish come all the way back to the held-up rest position by the end.
+                    var back = firstPerson ? 1f - Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.55f) / 0.35f)) : 1f;
+                    var armZ = (44f * arc * Side * windup - 103f * arc * Side * lunge * recover) * back;
+                    rightArm.localRotation = Quaternion.Euler(0, 0, armZ);
                     weapon.localRotation = Quaternion.Euler(0, 0,
-                        -90 + rightArm.localEulerAngles.z + -12f * Side * lunge * recover);
+                        -90 + armZ + -12f * arc * Side * lunge * recover * back);
                     if (leftLeg != null) leftLeg.localRotation = Quaternion.Euler(0, 0, -90 - 5 * wave);
                     if (rightLeg != null) rightLeg.localRotation = Quaternion.Euler(0, 0, 5 * wave);
                     break;
@@ -386,7 +391,12 @@ namespace CatFishSlap.Phase5
             leftArm.localRotation = Quaternion.Euler(0, 0, Z(leftArm) + 180f - lean);
             rightArm.localRotation = Quaternion.Euler(0, 0, Z(rightArm) + 180f + lean);
             // The fish is held head up, ready to chop down at the rival (side-on it hangs head down).
-            weapon.localRotation = Quaternion.Euler(0, 0, Z(weapon) + 180f + lean);
+            // Guard: the swing may tilt the fish up to about horizontal, never down at the floor; a pose that would
+            // turn it upside down (more than 110 degrees off) goes back to the held-up rest position.
+            var restZ = 90f + lean;
+            var offset = Mathf.DeltaAngle(restZ, Z(weapon) + 180f + lean);
+            offset = Mathf.Abs(offset) > 110f ? 0f : Mathf.Clamp(offset, -75f, 75f);
+            weapon.localRotation = Quaternion.Euler(0, 0, restZ + offset);
             // Smaller so it reads as held in the paw, not as a second animal beside the cat.
             weapon.localScale = Vector3.one * 0.6f;
         }

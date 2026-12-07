@@ -573,10 +573,11 @@ namespace CatFishSlap.Phase5.Tests
             var update = typeof(GameplayBoardView).GetMethod("UpdateMeters",
                 BindingFlags.Instance | BindingFlags.NonPublic);
             update.Invoke(board, new object[] { 9, 6 });
-            Assert.That(meters.Find("PlayerWeight").GetComponent<Text>().text, Is.EqualTo("9 kg"));
-            Assert.That(meters.Find("OpponentWeight").GetComponent<Text>().text, Is.EqualTo("6 kg"));
-            update.Invoke(board, new object[] { 15, 6 });
-            Assert.That(meters.Find("PlayerTrack").GetComponent<Image>().color.r, Is.GreaterThan(0.9f));
+            // The left panel now shows how many Fish cards each side holds (the kg gauges live in the corner bars).
+            Assert.That(meters.Find("PlayerWeight").GetComponent<Text>().text, Is.EqualTo("9"));
+            Assert.That(meters.Find("OpponentWeight").GetComponent<Text>().text, Is.EqualTo("6"));
+            update.Invoke(board, new object[] { 3, 6 });
+            Assert.That(meters.Find("PlayerWeight").GetComponent<Text>().text, Is.EqualTo("3"));
             Assert.That(root.Find("PondFishShadows").GetComponentsInChildren<Image>(true).Length,
                 Is.GreaterThanOrEqualTo(6), "Pond ambience: swimmers, caustics and bubbles.");
             foreach (var shadow in root.Find("PondFishShadows").GetComponentsInChildren<Image>(true))

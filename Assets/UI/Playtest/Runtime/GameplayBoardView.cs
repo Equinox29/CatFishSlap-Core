@@ -156,8 +156,6 @@ namespace CatFishSlap.Phase5
             HudText((RectTransform)lowerHud.transform);
             opponentPortrait = CreatePortrait("OpponentPortrait", opponentHudPanel);
             playerPortrait = CreatePortrait("PlayerPortrait", playerHudPanel);
-            // First-person view: you never see your own cat, only the rival's portrait and stats.
-            playerPortrait.transform.parent.gameObject.SetActive(false);
             var ownText = (RectTransform)lowerHud.transform;
             ownText.offsetMin = new Vector2(20, ownText.offsetMin.y);
             var hudTheme = DockUiStyle.Theme;
@@ -171,13 +169,13 @@ namespace CatFishSlap.Phase5
                     nameRect.offsetMin = new Vector2(nameRect.offsetMin.x, 0);
                     nameRect.offsetMax = new Vector2(-18, -6);
                 }
-                CreateHudStats(opponentHudPanel, 76, out upperWins, out upperFish, out upperFill);
-                CreateHudStats(playerHudPanel, 20, out lowerWins, out lowerFish, out lowerFill);
+                CreateHudStats(opponentHudPanel, 62, out upperWins, out upperFish, out upperFill);
+                CreateHudStats(playerHudPanel, 62, out lowerWins, out lowerFish, out lowerFill);
                 CreateNameTab(opponentHudPanel, upperHud, true);
                 CreateNameTab(playerHudPanel, lowerHud, false);
             }            CreateMeters();
-            ownHearts = DockHealthRow.Create(playerHudPanel, new Vector2(20, 5));
-            rivalHearts = DockHealthRow.Create(opponentHudPanel, new Vector2(78, 5));
+            ownHearts = DockHealthRow.Create(playerHudPanel, new Vector2(56, 62));
+            rivalHearts = DockHealthRow.Create(opponentHudPanel, new Vector2(56, 62));
 
             phaseBackdrop = Image("PhaseBackdrop", root, null,
                 new Color(0.025f, 0.10f, 0.16f, 0.86f));
@@ -328,13 +326,14 @@ namespace CatFishSlap.Phase5
             var mine = NetworkManager.Singleton.LocalClientId == NetworkManager.ServerClientId ? 1 : 2;
             var other = 3 - mine;
             opponentPortrait.sprite = CatHead(other);
+            playerPortrait.sprite = CatHead(mine);
             var fish = match.FishPublic;
             var score = match.MatchPublic;
             var mineHp = mine == 1 ? fish.Player1Hp : fish.Player2Hp;
             var otherHp = other == 1 ? fish.Player1Hp : fish.Player2Hp;
             var mineKg = mine == 1 ? fish.Player1WeightKg : fish.Player2WeightKg;
             var otherKg = other == 1 ? fish.Player1WeightKg : fish.Player2WeightKg;
-            UpdateMeters(mineKg, otherKg);
+            UpdateMeters(mine == 1 ? fish.Player1FishCount : fish.Player2FishCount, other == 1 ? fish.Player1FishCount : fish.Player2FishCount);
             if (!buffInitialized)
             {
                 buffInitialized = true;
@@ -820,6 +819,12 @@ namespace CatFishSlap.Phase5
 
         private static Sprite starSprite, discSprite;
 
+        private static Sprite Disc()
+        {
+            if (discSprite == null) { starSprite = ProceduralSprite(true); discSprite = ProceduralSprite(false); }
+            return discSprite;
+        }
+
         private static Sprite ProceduralSprite(bool star)
         {
             const int n = 64;
@@ -1048,12 +1053,12 @@ namespace CatFishSlap.Phase5
                 boardBackground.sizeDelta = new Vector2(imageWidth, imageWidth / aspect);
                 boardBackground.anchoredPosition = Vector2.zero;
             }
-            PositionCorner(opponentHudPanel, 1, 1, -10, -10, Mathf.Min(300, width * 0.32f), 108);
-            PositionCorner(playerHudPanel, 0, 0, 10, 10, Mathf.Min(300, width * 0.32f), 108);
+            PositionCorner(opponentHudPanel, 1, 1, -10, -22, Mathf.Min(300, width * 0.32f), 108);
+            PositionCorner(playerHudPanel, 0, 0, 44, 10, Mathf.Min(300, width * 0.32f), 108);
             meterPanel.anchorMin = meterPanel.anchorMax = new Vector2(0, 0.5f);
             meterPanel.pivot = new Vector2(0, 0.5f);
             meterPanel.anchoredPosition = new Vector2(10, 0);
-            meterPanel.sizeDelta = new Vector2(Mathf.Min(124, width * 0.14f), Mathf.Min(250, height * 0.42f));
+            meterPanel.sizeDelta = new Vector2(Mathf.Min(124, width * 0.14f), Mathf.Min(118, height * 0.26f));
             var phaseRect = (RectTransform)phaseLabel.transform;
             phaseRect.anchorMin = phaseRect.anchorMax = new Vector2(0.5f, 0.5f);
             phaseRect.sizeDelta = new Vector2(Mathf.Min(520, width * 0.56f), 38);
@@ -1263,16 +1268,22 @@ namespace CatFishSlap.Phase5
             frameRect.anchorMin = new Vector2(0, 0.5f);
             frameRect.anchorMax = new Vector2(0, 0.5f);
             frameRect.pivot = new Vector2(0, 0.5f);
-            frameRect.anchoredPosition = new Vector2(5, 0);
-            frameRect.sizeDelta = new Vector2(62, 62);
+            frameRect.anchoredPosition = new Vector2(-30, 0);
+            frameRect.sizeDelta = new Vector2(86, 86);
+            // Pastel disc behind the head, like the approved status bar sample (green for you, pink for the rival).
+            var disc = Image(name + "Disc", frameRect, Disc(),
+                name.StartsWith("Player") ? new Color(0.72f, 0.86f, 0.76f) : new Color(0.90f, 0.70f, 0.68f));
+            disc.raycastTarget = false;
+            disc.rectTransform.anchorMin = Vector2.zero; disc.rectTransform.anchorMax = Vector2.one;
+            disc.rectTransform.offsetMin = new Vector2(5, 5); disc.rectTransform.offsetMax = new Vector2(-5, -5);
             // The R4 frame has an open centre, so the head sits behind the ring and needs no mask.
             var portrait = Image(name, frameRect, null, Color.white);
             portrait.preserveAspect = true;
             var rect = (RectTransform)portrait.transform;
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(8, 8);
-            rect.offsetMax = new Vector2(-8, -8);
+            rect.offsetMin = new Vector2(11, 11);
+            rect.offsetMax = new Vector2(-11, -11);
             var ring = Image(name + "Ring", frameRect, DockUiStyle.PortraitSprite, Color.white);
             ring.rectTransform.anchorMin = Vector2.zero;
             ring.rectTransform.anchorMax = Vector2.one;
@@ -1296,9 +1307,9 @@ namespace CatFishSlap.Phase5
             DockUiStyle.Threshold(panel);
             panel.raycastTarget = false;
             var title = Label("Threshold", meterPanel, 15, TextAnchor.MiddleCenter);
-            title.text = "SLAP 15 kg";
+            title.text = "FISH CARDS";
             var titleRect = (RectTransform)title.transform;
-            titleRect.anchorMin = new Vector2(0, 0.88f);
+            titleRect.anchorMin = new Vector2(0, 0.72f);
             titleRect.anchorMax = Vector2.one;
             titleRect.offsetMin = titleRect.offsetMax = Vector2.zero;
             // Art Bible: muted brass and teal fills, so the action button stays the only bright accent.
@@ -1312,6 +1323,7 @@ namespace CatFishSlap.Phase5
             out RectTransform fill, out UnityEngine.UI.Text value, out UnityEngine.UI.Image frame)
         {
             var track = Image(name + "Track", meterPanel, null, new Color(0.20f, 0.15f, 0.18f));
+            track.gameObject.SetActive(false); // the old kg gauges are gone; the panel shows how many fish cards each side holds
             var trackRect = (RectTransform)track.transform;
             trackRect.anchorMin = new Vector2(x - 0.16f, 0.19f);
             // Leave room above the gauge so the YOU / RIVAL captions are not covered.
@@ -1329,34 +1341,24 @@ namespace CatFishSlap.Phase5
             fill.anchorMin = new Vector2(0, 0);
             fill.anchorMax = new Vector2(1, 0);
             fill.offsetMin = fill.offsetMax = Vector2.zero;
-            value = Label(name + "Weight", meterPanel, 17, TextAnchor.MiddleCenter);
+            value = Label(name + "Weight", meterPanel, 30, TextAnchor.MiddleCenter);
             var valueRect = (RectTransform)value.transform;
-            valueRect.anchorMin = new Vector2(x - 0.24f, 0.05f);
-            valueRect.anchorMax = new Vector2(x + 0.24f, 0.18f);
+            valueRect.anchorMin = new Vector2(x - 0.24f, 0.08f);
+            valueRect.anchorMax = new Vector2(x + 0.24f, 0.50f);
             valueRect.offsetMin = valueRect.offsetMax = Vector2.zero;
-            value.text = "0 kg";
+            value.text = "0";
             var caption = Label(name + "Caption", meterPanel, 14, TextAnchor.MiddleCenter);
             caption.text = name == "Player" ? "YOU" : "RIVAL";
             var captionRect = (RectTransform)caption.transform;
-            captionRect.anchorMin = new Vector2(x - 0.21f, 0.79f);
-            captionRect.anchorMax = new Vector2(x + 0.21f, 0.87f);
+            captionRect.anchorMin = new Vector2(x - 0.21f, 0.50f);
+            captionRect.anchorMax = new Vector2(x + 0.21f, 0.70f);
             captionRect.offsetMin = captionRect.offsetMax = Vector2.zero;
         }
 
-        private void UpdateMeters(int playerKg, int opponentKg)
+        private void UpdateMeters(int playerCards, int opponentCards)
         {
-            var max = Mathf.Max(1, match.FishThresholdKg);
-            var step = Time.unscaledDeltaTime * 1.6f;
-            playerMeterShown = Mathf.MoveTowards(playerMeterShown, Mathf.Clamp01((float)playerKg / max), step);
-            opponentMeterShown = Mathf.MoveTowards(opponentMeterShown, Mathf.Clamp01((float)opponentKg / max), step);
-            playerMeterFill.anchorMax = new Vector2(1, playerMeterShown);
-            opponentMeterFill.anchorMax = new Vector2(1, opponentMeterShown);
-            playerMeterText.text = playerKg + " kg";
-            opponentMeterText.text = opponentKg + " kg";
-            playerMeterFrame.color = playerKg >= max ? new Color(0.96f, 0.71f, 0.15f) :
-                new Color(0.20f, 0.15f, 0.18f);
-            opponentMeterFrame.color = opponentKg >= max ? new Color(0.96f, 0.71f, 0.15f) :
-                new Color(0.20f, 0.15f, 0.18f);
+            playerMeterText.text = playerCards.ToString();
+            opponentMeterText.text = opponentCards.ToString();
         }
 
         private void CreateFishScroll()
@@ -1406,11 +1408,11 @@ namespace CatFishSlap.Phase5
             DockUiStyle.Notice(tab);
             tab.raycastTarget = false;
             var rect = tab.rectTransform;
-            // Right-aligned so it never sits over the Hide Fish / Leave buttons on the left.
-            rect.anchorMin = rect.anchorMax = new Vector2(1, below ? 0 : 1);
-            rect.pivot = new Vector2(1, below ? 1 : 0);
-            rect.anchoredPosition = new Vector2(-14, below ? 12 : -12);
-            rect.sizeDelta = new Vector2(120, 40);
+            // Straddles the top edge of the bar, right of centre, as in the approved sample.
+            rect.anchorMin = rect.anchorMax = new Vector2(0.64f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(112, 30);
             var text = (RectTransform)label.transform;
             text.SetParent(rect, false);
             text.anchorMin = Vector2.zero; text.anchorMax = Vector2.one;
@@ -1425,28 +1427,42 @@ namespace CatFishSlap.Phase5
         private void CreateHudStats(RectTransform panel, float left, out TextMeshProUGUI wins, out TextMeshProUGUI fish, out RectTransform fill)
         {
             var theme = DockUiStyle.Theme;
-            var row = Rect("HudStats", panel);
-            row.anchorMin = new Vector2(0, 0.38f);
-            row.anchorMax = new Vector2(1, 0.90f);
-            row.offsetMin = new Vector2(left, 0);
-            row.offsetMax = new Vector2(-14, 0);
-            StatIcon(row, "TrophyIcon", theme.iconTrophy, 0f, 0.11f);
-            wins = StatText(row, "WinsText", 0.12f, 0.30f);
-            // Weight gauge: dark track with an amber fill that grows toward the threshold.
-            var track = Image("WeightTrack", row, null, new Color(0.20f, 0.15f, 0.18f));
+            var ink = new Color(0.105f, 0.07f, 0.15f);
+            // Wins coin, top right; the hearts fill the same row on the left.
+            var coin = Image("WinsCoin", panel, Disc(), new Color(0.93f, 0.76f, 0.33f));
+            coin.raycastTarget = false;
+            var coinRect = coin.rectTransform;
+            coinRect.anchorMin = coinRect.anchorMax = new Vector2(1, 1);
+            coinRect.pivot = new Vector2(0.5f, 0.5f);
+            coinRect.anchoredPosition = new Vector2(-30, -34);
+            coinRect.sizeDelta = new Vector2(34, 34);
+            var coinOutline = coin.gameObject.AddComponent<Outline>();
+            coinOutline.effectColor = ink; coinOutline.effectDistance = new Vector2(2, -2);
+            wins = StatText(coinRect, "WinsText", 0f, 1f);
+            wins.alignment = TextAlignmentOptions.Center;
+            wins.color = ink;
+            wins.fontSizeMax = 22;
+            // Weight gauge along the bottom: dark track, amber fill, fish icon at the left, text centred.
+            var track = Image("WeightTrack", panel, null, new Color(0.20f, 0.15f, 0.18f));
             track.raycastTarget = false;
-            track.rectTransform.anchorMin = new Vector2(0.36f, 0.08f);
-            track.rectTransform.anchorMax = new Vector2(1f, 0.92f);
-            track.rectTransform.offsetMin = track.rectTransform.offsetMax = Vector2.zero;
+            var trackRect = track.rectTransform;
+            trackRect.anchorMin = new Vector2(0, 0); trackRect.anchorMax = new Vector2(1, 0);
+            trackRect.pivot = new Vector2(0.5f, 0);
+            trackRect.offsetMin = new Vector2(left, 12); trackRect.offsetMax = new Vector2(-16, 42);
             var trackOutline = track.gameObject.AddComponent<Outline>();
-            trackOutline.effectColor = new Color(0.105f, 0.07f, 0.15f); trackOutline.effectDistance = new Vector2(2, -2);
+            trackOutline.effectColor = ink; trackOutline.effectDistance = new Vector2(2, -2);
             var fillImage = Image("WeightFill", track.transform, null, new Color(0.91f, 0.64f, 0.23f));
             fillImage.raycastTarget = false;
             fill = fillImage.rectTransform;
             fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(0f, 1f);
             fill.offsetMin = fill.offsetMax = Vector2.zero;
-            StatIcon(row, "FishIcon", theme.iconFish, 0.34f, 0.47f);
-            fish = StatText(row, "FishText", 0.48f, 1f);
+            var icon = Image("FishIcon", trackRect, theme.iconFish, Color.white);
+            icon.preserveAspect = true; icon.raycastTarget = false;
+            icon.rectTransform.anchorMin = new Vector2(0, 0); icon.rectTransform.anchorMax = new Vector2(0, 1);
+            icon.rectTransform.pivot = new Vector2(0, 0.5f);
+            icon.rectTransform.offsetMin = new Vector2(6, 3); icon.rectTransform.offsetMax = new Vector2(34, -3);
+            fish = StatText(trackRect, "FishText", 0.12f, 1f);
+            fish.alignment = TextAlignmentOptions.Center;
         }
 
         private static void SetGauge(RectTransform fill, int kg, int threshold)
