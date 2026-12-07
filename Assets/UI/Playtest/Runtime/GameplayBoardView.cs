@@ -819,7 +819,7 @@ namespace CatFishSlap.Phase5
 
         private static Sprite starSprite, discSprite;
 
-        private static Sprite Disc()
+        internal static Sprite Disc()
         {
             if (discSprite == null) { starSprite = ProceduralSprite(true); discSprite = ProceduralSprite(false); }
             return discSprite;

@@ -25,7 +25,8 @@ namespace CatFishSlap.Phase5
         private int povFor;
         private ScreenEffects hurtEffects;
         private bool roundBanner;
-        private Image rivalPortrait;
+        private Image rivalPortrait, localPortrait;
+        private Bar barLocal, barRival;
         private Text hp1, hp2, timer, roles, strike, feedback;
         private DockHealthRow hearts1, hearts2;
         private int appliedSlapId, appliedSlapDamage;
@@ -212,9 +213,14 @@ namespace CatFishSlap.Phase5
             hpPanel2 = ShapeAt(content, "Player2HpPanel", Color.white, 300, 180, 200, 42);
             DockUiStyle.Panel(hpPanel2);
             hp2 = Label(content, "Player2HP", 300, 180, 200, 34, 18);
-            hearts1 = DockHealthRow.Create(hpPanel1.transform, new Vector2(85, 5));
-            hearts2 = DockHealthRow.Create(hpPanel2.transform, new Vector2(85, 5));
-            rivalPortrait = AddPortrait(hpPanel2);
+            // Same status bar as the pond board: portrait disc, name tab, hearts, wins coin and weight gauge.
+            hp1.gameObject.SetActive(false); hp2.gameObject.SetActive(false);
+            barLocal = BuildBar(hpPanel1, true, "YOU");
+            barRival = BuildBar(hpPanel2, false, "RIVAL");
+            hearts1 = barLocal.hearts; hearts2 = barRival.hearts;
+            rivalPortrait = barRival.head;
+            localPortrait = barLocal.head;
+            if (localCat != null) localPortrait.sprite = HeadOf(localCat);
             rivalPortrait.sprite = HeadOf(rivalCat);
             infoPanel = ShapeAt(content, "SlapInfoPanel", Color.white, 0, 175, 365, 150);
             DockUiStyle.Panel(infoPanel);
@@ -318,6 +324,15 @@ namespace CatFishSlap.Phase5
             hearts2.SetHealth(local == 1 ? p2Hp : p1Hp);
             hp1.text = "YOU";
             hp2.text = "RIVAL";
+            var threshold = Mathf.Max(1, match.FishThresholdKg);
+            var localKg = local == 1 ? fish.Player1WeightKg : fish.Player2WeightKg;
+            var rivalKg = local == 1 ? fish.Player2WeightKg : fish.Player1WeightKg;
+            barLocal.wins.text = (local == 1 ? state.Player1Wins : state.Player2Wins).ToString();
+            barRival.wins.text = (local == 1 ? state.Player2Wins : state.Player1Wins).ToString();
+            barLocal.weight.text = localKg + "/" + threshold + " kg";
+            barRival.weight.text = rivalKg + "/" + threshold + " kg";
+            barLocal.fill.anchorMax = new Vector2(Mathf.Clamp01((float)localKg / threshold), 1f);
+            barRival.fill.anchorMax = new Vector2(Mathf.Clamp01((float)rivalKg / threshold), 1f);
             roles.text = terminal && !slapKnockout ? string.Empty :
                 (state.Attacker == local ? "CHOOSE YOUR ATTACK" : "CHOOSE YOUR DEFENSE");
             timer.text = phase == RpsPhase.SlapPatternSelection ?
@@ -522,6 +537,7 @@ namespace CatFishSlap.Phase5
             localCat.SetTowardCamera(false);
             rivalCat.SetTowardCamera(true);
             if (rivalPortrait != null) rivalPortrait.sprite = HeadOf(rivalCat);
+            if (localPortrait != null && localCat != null) localPortrait.sprite = HeadOf(localCat);
             if (overlay != null) PlaceCats();
         }
 
@@ -564,8 +580,10 @@ namespace CatFishSlap.Phase5
             Place(content.Find("Status") as RectTransform, 0, top - 94,
                 Mathf.Min(700, width - 24), 30);
             var side = Mathf.Min(330, width * 0.35f);
-            Place(hpPanel1.rectTransform, -side, top - 160, 210, 70);
-            Place(hpPanel2.rectTransform, side, top - 160, 210, 70);
+            var infoHalf = Mathf.Min(310, width * 0.37f) * 0.5f;
+            var barWidth = Mathf.Max(200f, Mathf.Min(290f, 2f * (side - infoHalf - 6f)));
+            Place(hpPanel1.rectTransform, -side, top - 172, barWidth, 100);
+            Place(hpPanel2.rectTransform, side, top - 172, barWidth, 100);
             Place((RectTransform)hp1.transform, -side, top - 144, 155, 30);
             Place((RectTransform)hp2.transform, side, top - 144, 155, 30);
             Place(infoPanel.rectTransform, 0, top - 158,
@@ -625,7 +643,81 @@ namespace CatFishSlap.Phase5
             Place(actions.Find("ReturnToMenu") as RectTransform, lastX, 0, buttonWidth, 48);
         }
 
-        // Rival portrait only: the local player is never shown (first-person view).
+        private sealed class Bar { public Image head; public Text wins, weight; public RectTransform fill; public DockHealthRow hearts; }
+
+        private static void Stretch(RectTransform r, float l, float b, float rr, float tp)
+        {
+            r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one;
+            r.offsetMin = new Vector2(l, b); r.offsetMax = new Vector2(-rr, -tp);
+        }
+
+        // Status bar like the approved sample (and the pond board): portrait disc, name tab on the top edge,
+        // hearts and wins coin on one row, weight gauge with a fish icon underneath.
+        private static Bar BuildBar(Image panel, bool local, string title)
+        {
+            var ink = new Color(0.105f, 0.07f, 0.15f);
+            var rect = panel.rectTransform;
+            var bar = new Bar();
+            var frame = Shape(rect, "PortraitFrame", Color.clear).rectTransform;
+            frame.anchorMin = frame.anchorMax = new Vector2(0, 0.5f);
+            frame.pivot = new Vector2(0, 0.5f);
+            frame.anchoredPosition = new Vector2(6, -2); frame.sizeDelta = new Vector2(78, 78);
+            var disc = Shape(frame, "PortraitDisc", local ? new Color(0.72f, 0.86f, 0.76f) : new Color(0.90f, 0.70f, 0.68f));
+            disc.sprite = GameplayBoardView.Disc();
+            Stretch(disc.rectTransform, 5, 5, 5, 5);
+            var head = Shape(frame, "Portrait", Color.white);
+            head.preserveAspect = true;
+            Stretch(head.rectTransform, 11, 11, 11, 11);
+            var ring = Shape(frame, "PortraitRing", Color.white);
+            ring.sprite = DockUiStyle.PortraitSprite;
+            Stretch(ring.rectTransform, 0, 0, 0, 0);
+            bar.head = head;
+            var tab = Shape(rect, "NameTab", Color.white);
+            DockUiStyle.Notice(tab);
+            var tabRect = tab.rectTransform;
+            tabRect.anchorMin = tabRect.anchorMax = new Vector2(0.64f, 1f);
+            tabRect.pivot = new Vector2(0.5f, 0.5f);
+            tabRect.anchoredPosition = Vector2.zero; tabRect.sizeDelta = new Vector2(110, 28);
+            var name = Label(tabRect, "Name", 0, 0, 104, 26, 17);
+            name.text = title; name.color = ink;
+            var coin = Shape(rect, "WinsCoin", new Color(0.93f, 0.76f, 0.33f));
+            coin.sprite = GameplayBoardView.Disc();
+            var coinRect = coin.rectTransform;
+            coinRect.anchorMin = coinRect.anchorMax = new Vector2(1, 1);
+            coinRect.pivot = new Vector2(0.5f, 0.5f);
+            coinRect.anchoredPosition = new Vector2(-28, -34); coinRect.sizeDelta = new Vector2(34, 34);
+            var coinOutline = coin.gameObject.AddComponent<Outline>();
+            coinOutline.effectColor = ink; coinOutline.effectDistance = new Vector2(2, -2);
+            bar.wins = Label(coinRect, "Wins", 0, 0, 34, 34, 20);
+            bar.wins.color = ink;
+            var track = Shape(rect, "WeightTrack", new Color(0.20f, 0.15f, 0.18f));
+            var trackRect = track.rectTransform;
+            trackRect.anchorMin = new Vector2(0, 0); trackRect.anchorMax = new Vector2(1, 0);
+            trackRect.pivot = new Vector2(0.5f, 0);
+            trackRect.offsetMin = new Vector2(92, 10); trackRect.offsetMax = new Vector2(-14, 38);
+            var trackOutline = track.gameObject.AddComponent<Outline>();
+            trackOutline.effectColor = ink; trackOutline.effectDistance = new Vector2(2, -2);
+            var fill = Shape(trackRect, "WeightFill", new Color(0.91f, 0.64f, 0.23f));
+            bar.fill = fill.rectTransform;
+            bar.fill.anchorMin = Vector2.zero; bar.fill.anchorMax = new Vector2(0, 1);
+            bar.fill.offsetMin = bar.fill.offsetMax = Vector2.zero;
+            var theme = DockUiStyle.Theme;
+            if (theme != null && theme.iconFish != null)
+            {
+                var icon = Shape(trackRect, "FishIcon", Color.white);
+                icon.sprite = theme.iconFish; icon.preserveAspect = true;
+                icon.rectTransform.anchorMin = new Vector2(0, 0); icon.rectTransform.anchorMax = new Vector2(0, 1);
+                icon.rectTransform.pivot = new Vector2(0, 0.5f);
+                icon.rectTransform.offsetMin = new Vector2(6, 3); icon.rectTransform.offsetMax = new Vector2(34, -3);
+            }
+            bar.weight = Label(trackRect, "WeightText", 0, 0, 10, 10, 18);
+            Stretch(bar.weight.rectTransform, 30, 0, 0, 0);
+            DockUiStyle.Typography(bar.weight);
+            bar.hearts = DockHealthRow.Create(rect, new Vector2(88, 52));
+            return bar;
+        }
+
+        // Rival portrait only: the local player is never shown (first-person view). Kept for reference.
         private static Image AddPortrait(Image panel)
         {
             var frame = Shape(panel.rectTransform, "PortraitFrame", Color.clear);
